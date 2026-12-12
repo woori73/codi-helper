@@ -112,4 +112,13 @@ class CodiHelperPolicyTest {
         assertFalse(CodiHelperPolicy.shouldReturnToCodi(pairedAt, pairedAt - 1))
         assertEquals("codi://phone", CodiHelperPolicy.CODI_PHONE_LINK)
     }
+
+    @Test
+    fun shouldAskBatteryExemption_onlyOnceAfterASavedPairingWhenNotExempt() {
+        // given / when / then
+        assertTrue(CodiHelperPolicy.shouldAskBatteryExemption(saved = true, alreadyExempt = false, askedBefore = false))
+        assertFalse(CodiHelperPolicy.shouldAskBatteryExemption(saved = false, alreadyExempt = false, askedBefore = false))
+        assertFalse(CodiHelperPolicy.shouldAskBatteryExemption(saved = true, alreadyExempt = true, askedBefore = false))
+        assertFalse(CodiHelperPolicy.shouldAskBatteryExemption(saved = true, alreadyExempt = false, askedBefore = true))
+    }
 }

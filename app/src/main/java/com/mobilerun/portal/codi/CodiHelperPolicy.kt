@@ -73,6 +73,13 @@ object CodiHelperPolicy {
         return HEX_64.matches(want) && want == actual.uppercase(Locale.ROOT)
     }
 
+    /**
+     * Ask Android once, right after the first successful Codi pairing, to stop battery optimization for the helper.
+     * Without it doze cuts the connection while the screen is off. Never asked again after that one time.
+     */
+    fun shouldAskBatteryExemption(saved: Boolean, alreadyExempt: Boolean, askedBefore: Boolean): Boolean =
+        saved && !alreadyExempt && !askedBefore
+
     /** True when Codi paired this helper recently (markedAt, epoch ms) and accessibility was just turned on. */
     fun shouldReturnToCodi(markedAt: Long, now: Long): Boolean =
         markedAt > 0 && now >= markedAt && now - markedAt <= RETURN_WINDOW_MS
