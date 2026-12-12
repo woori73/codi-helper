@@ -28,6 +28,10 @@ object CodiHelperPolicy {
     const val EXTRA_URL = "url"
     const val EXTRA_TOKEN = "token"
     const val SOCKET_PATH = "/ws/phone-portal"
+    /** Opens Codi's 「내 폰 연결」 screen (Codi declares this deep link). */
+    const val CODI_PHONE_LINK = "codi://phone"
+    /** After Codi pairs, turning accessibility on within this window brings the person back to Codi. */
+    const val RETURN_WINDOW_MS = 15 * 60 * 1000L
     private const val MAX_URL_LENGTH = 500
     private val TOKEN = Regex("f2rp_[A-Za-z0-9_-]{20,90}")
     private val HEX_64 = Regex("[0-9A-F]{64}")
@@ -68,6 +72,10 @@ object CodiHelperPolicy {
         val want = pinned.replace(":", "").trim().uppercase(Locale.ROOT)
         return HEX_64.matches(want) && want == actual.uppercase(Locale.ROOT)
     }
+
+    /** True when Codi paired this helper recently (markedAt, epoch ms) and accessibility was just turned on. */
+    fun shouldReturnToCodi(markedAt: Long, now: Long): Boolean =
+        markedAt > 0 && now >= markedAt && now - markedAt <= RETURN_WINDOW_MS
 
     /** Host shown in the confirm dialog, or null when the URL is not acceptable. */
     fun displayHost(url: String?, allowedHosts: Set<String>): String? =

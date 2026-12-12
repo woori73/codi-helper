@@ -680,4 +680,5 @@
     <string name="codi_open_source_licenses">Open source licenses</string>
     <string name="codi_about_header">About</string>
     <string name="codi_license_notice">Codi Helper is a modified version of the open source app Mobilerun Portal.\n\nMobilerun Portal\nCopyright (C) 2025 Niels Schmidt\nOriginal source: https://github.com/droidrun/mobilerun-portal\n\nCodi Helper (modified version)\nModifications: Copyright (C) 2026 Feel2Real\nComplete source of this app: https://github.com/woori73/codi-helper\n\nThis program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License version 3 (AGPL-3.0). This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the full license below or https://www.gnu.org/licenses/agpl-3.0.html.</string>
+    <string name="codi_connect_from_codi">Connect from Codi</string>
 </resources>

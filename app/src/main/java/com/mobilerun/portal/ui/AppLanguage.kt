@@ -5,7 +5,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import com.mobilerun.portal.R
 
-/** Portal UI language: English unless the user picks another one in Settings. */
+/** Portal UI language: Korean (코디 도우미 default) unless the user picks another one in Settings. */
 object AppLanguage {
     /** [nativeName] is shown as is; [name] is translated into the current UI language. */
     data class Option(val tag: String, @StringRes val nativeName: Int, @StringRes val name: Int)
@@ -24,8 +24,11 @@ object AppLanguage {
         AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
     }
 
+    /** 코디 도우미: Korean users first. The upstream default was English, which showed an English first screen. */
+    const val DEFAULT_TAG = "ko"
+
     /** Call after super.onCreate so the saved choice is loaded on API < 33. */
     fun applyDefault() {
-        if (AppCompatDelegate.getApplicationLocales().isEmpty) set(OPTIONS.first().tag)
+        if (AppCompatDelegate.getApplicationLocales().isEmpty) set(DEFAULT_TAG)
     }
 }

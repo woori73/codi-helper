@@ -97,4 +97,19 @@ class CodiHelperPolicyTest {
         blocked.forEach { assertTrue(it, CodiHelperPolicy.blocksMethod(it)) }
         allowed.forEach { assertFalse(it, CodiHelperPolicy.blocksMethod(it)) }
     }
+
+    @Test
+    fun shouldReturnToCodi_onlyRightAfterCodiPaired() {
+        // given
+        val pairedAt = 1_000_000L
+        val window = CodiHelperPolicy.RETURN_WINDOW_MS
+
+        // when / then
+        assertTrue(CodiHelperPolicy.shouldReturnToCodi(pairedAt, pairedAt + 60_000L))
+        assertTrue(CodiHelperPolicy.shouldReturnToCodi(pairedAt, pairedAt + window))
+        assertFalse(CodiHelperPolicy.shouldReturnToCodi(pairedAt, pairedAt + window + 1))
+        assertFalse(CodiHelperPolicy.shouldReturnToCodi(0L, pairedAt))
+        assertFalse(CodiHelperPolicy.shouldReturnToCodi(pairedAt, pairedAt - 1))
+        assertEquals("codi://phone", CodiHelperPolicy.CODI_PHONE_LINK)
+    }
 }

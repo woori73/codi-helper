@@ -304,6 +304,9 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
 
         applyConfiguration()
 
+        // 코디 도우미: right after Codi paired, bring the person back to Codi (no back-button hunting).
+        kr.co.feel2real.codi.helper.ConnectFromCodiActivity.returnToCodiIfPending(this)
+
         startPeriodicUpdates()
 
         startSocketServerIfEnabled()
