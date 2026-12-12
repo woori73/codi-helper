@@ -211,6 +211,7 @@ class ReverseConnectionService : Service() {
                 configManager.reverseJoinBlockedByHttp402 = blocked
             },
             markExplicitlyDisconnected = configManager::markReverseJoinExplicitlyDisconnected,
+            officialCloud = { configManager.isOfficialCloudUrl(configManager.reverseConnectionUrlOrDefault) },
         )
         EventHub.init(configManager)
         reverseDeviceEventRelay = ReverseDeviceEventRelay(::currentReverseEventSender)

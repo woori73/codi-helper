@@ -288,4 +288,28 @@ class ReverseConnectionRetryPolicyTest {
             ),
         )
     }
+
+    @Test
+    fun selfHostedCodiServer_http401_keepsRetryingInsteadOfStoppingForGood() {
+        // given: 「내 폰 연결」 스위치를 잠깐 껐거나 코디가 새 열쇠로 다시 잇는 중인 코디 서버
+        val javaWebSocket = "Invalid status code received: 401 Status line: HTTP/1.1 401 Unauthorized"
+
+        // when / then
+        assertEquals(
+            ReverseConnectionRetryDecision.Retry,
+            ReverseConnectionRetryPolicy.decisionForClose(javaWebSocket, officialCloud = false),
+        )
+        assertEquals(
+            ReverseConnectionRetryDecision.Retry,
+            ReverseConnectionRetryPolicy.decisionForClose("Unauthorized", officialCloud = false),
+        )
+        assertEquals(
+            ReverseConnectionRetryDecision.Stop(ConnectionState.UNAUTHORIZED),
+            ReverseConnectionRetryPolicy.decisionForClose(javaWebSocket, officialCloud = true),
+        )
+        assertEquals(
+            ReverseConnectionRetryDecision.Stop(ConnectionState.LIMIT_EXCEEDED),
+            ReverseConnectionRetryPolicy.decisionForClose("403 Forbidden", officialCloud = false),
+        )
+    }
 }

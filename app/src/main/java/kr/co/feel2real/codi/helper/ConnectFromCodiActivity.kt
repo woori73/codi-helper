@@ -37,6 +37,8 @@ import com.mobilerun.portal.service.handleReverseConnectionConfigInsert
  * 2. The URL must be wss://<allowed host>/ws/phone-portal and the token must look like a Codi key.
  * 3. A person confirms 「코디와 연결할까요?」. Only then are URL and token saved through the same
  *    config path the upstream app uses, "Reconnect After Restart" is turned on and the connection starts.
+ *    When the saved URL is already this same Codi server, only the key changes and no dialog is shown
+ *    (CodiHelperPolicy.relinkWithoutAsking).
  * Result: RESULT_OK when saved, RESULT_CANCELED otherwise. Nothing is stored on any rejection.
  */
 class ConnectFromCodiActivity : Activity() {
@@ -53,6 +55,11 @@ class ConnectFromCodiActivity : Activity() {
         ) {
             Log.w(TAG, "Rejected connect request")
             cancel()
+            return
+        }
+        if (CodiHelperPolicy.relinkWithoutAsking(ConfigManager.getInstance(this).reverseConnectionUrl, url)) {
+            Log.i(TAG, "Re-linking with a new key for the already chosen Codi server")
+            connect(url!!, token!!)
             return
         }
         val dialog = AlertDialog.Builder(this)
