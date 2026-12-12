@@ -33,7 +33,7 @@
                 <ImageView
                     android:layout_width="64dp"
                     android:layout_height="64dp"
-                    android:src="@drawable/logo"
+                    android:src="@drawable/ic_codi_helper_mark"
                     android:layout_marginBottom="32dp" />
 
                 <TextView
@@ -284,7 +284,7 @@
                         android:layout_height="24dp"
                         android:layout_gravity="center_vertical"
                         android:scaleType="fitCenter"
-                        android:src="@drawable/mobilerun_logo_square" />
+                        android:src="@drawable/ic_codi_helper_mark" />
 
                     <TextView
                         android:layout_width="0dp"

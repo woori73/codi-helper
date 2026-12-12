@@ -14,6 +14,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import com.mobilerun.portal.BuildConfig
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import android.text.Editable
@@ -60,6 +61,7 @@ import android.content.IntentFilter
 import com.mobilerun.portal.R
 import com.mobilerun.portal.api.ApiHandler
 import com.mobilerun.portal.auth.DeviceCodeAuthClient
+import com.mobilerun.portal.codi.CodiHelperFeatures
 import com.mobilerun.portal.update.InstallResult
 import com.mobilerun.portal.update.UpdateCheckResult
 import com.mobilerun.portal.update.UpdateChecker
@@ -151,6 +153,8 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
         private const val MIN_OFFSET = -256
         private const val MAX_OFFSET = 256
         private const val SLIDER_RANGE = MAX_OFFSET - MIN_OFFSET
+        // 코디 도우미: all-files access banner off (MANAGE_EXTERNAL_STORAGE is not requested).
+        private const val CODI_FILE_ACCESS = false
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -255,7 +259,8 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
 
         binding.btnErrorPrimaryAction.setOnClickListener {
             if (shouldOfferBrowserReauth(ConnectionStateManager.getState())) {
-                deviceSignIn.show()
+                // 코디 도우미: no upstream cloud sign-in; a new key comes from Codi's 「내 폰 연결」.
+                if (CodiHelperFeatures.UPSTREAM_CLOUD) deviceSignIn.show() else openCodiOrRetry()
             } else {
                 retryConnection()
             }
@@ -413,7 +418,7 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
 
         renderCreditsUi()
 
-        if (!PortalTaskUiSupport.shouldShowTaskSurface(currentConnectionState, authToken) ||
+        if (!showCloudTaskSurface(currentConnectionState, authToken) ||
             cloudBaseUrl == null ||
             fingerprint == null
         ) {
@@ -441,7 +446,7 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
         val cloudBaseUrl = PortalCloudClient.deriveCloudBaseUrl(configManager.reverseConnectionUrlOrDefault)
         val creditsState = PortalBalanceRepository.snapshot(currentCreditsFingerprint(authToken, cloudBaseUrl))
         val shouldShow =
-            PortalTaskUiSupport.shouldShowTaskSurface(currentConnectionState, authToken) &&
+            showCloudTaskSurface(currentConnectionState, authToken) &&
                 cloudBaseUrl != null
         val isProductionMode = configManager.productionMode
 
@@ -560,7 +565,7 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
 
         val isProductionMode = configManager.productionMode
         val shouldShowTaskPrompt =
-            PortalTaskUiSupport.shouldShowTaskSurface(
+            showCloudTaskSurface(
                 connectionState = currentConnectionState,
                 authToken = authToken,
             )
@@ -1167,6 +1172,10 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
     }
 
     private fun checkForUpdates() {
+        if (!CodiHelperFeatures.SELF_UPDATE) {
+            hideUpdateBanner()
+            return
+        }
         if (UpdateChecker.isUpdateInstallInProgress()) {
             showUpdateInProgressState()
             return
@@ -1396,6 +1405,26 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
             reverseConnectionUrl = configManager.reverseConnectionUrlOrDefault,
             defaultReverseConnectionUrl = configManager.defaultReverseConnectionUrl,
         )
+    }
+
+    /** 코디 도우미: the upstream cloud task prompt and credits only show when upstream cloud UI is on. */
+    private fun showCloudTaskSurface(connectionState: ConnectionState, authToken: String): Boolean =
+        CodiHelperFeatures.UPSTREAM_CLOUD &&
+            PortalTaskUiSupport.shouldShowTaskSurface(connectionState = connectionState, authToken = authToken)
+
+    /** Opens the Codi app (its 「내 폰 연결」 issues a new key); retries when Codi is not installed. */
+    private fun openCodiOrRetry() {
+        val launch = packageManager.getLaunchIntentForPackage(BuildConfig.CODI_PACKAGE)
+        if (launch == null) {
+            retryConnection()
+            return
+        }
+        try {
+            startActivity(launch)
+        } catch (e: Exception) {
+            Log.w("MainActivity", "Could not open Codi", e)
+            retryConnection()
+        }
     }
 
     private fun shouldOfferBrowserReauth(state: ConnectionState): Boolean {
@@ -1636,8 +1665,9 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
                         if (showSignOut) View.VISIBLE else View.GONE
                     binding.textErrorSubtitle.text =
                         getString(R.string.error_unauthorized_actionable)
-                    binding.btnErrorPrimaryAction.text = getString(R.string.sign_in)
-                    binding.btnErrorUseApiKey.visibility = View.VISIBLE
+                    binding.btnErrorPrimaryAction.text = getString(R.string.codi_reconnect_from_codi)
+                    binding.btnErrorUseApiKey.visibility =
+                        if (CodiHelperFeatures.UPSTREAM_CLOUD) View.VISIBLE else View.GONE
                     binding.btnErrorCustomConnection.visibility = View.VISIBLE
                 }
 
@@ -1655,8 +1685,9 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
                     if (isOfficialMobilerunCloudConnection()) {
                         binding.textErrorSubtitle.text =
                             getString(R.string.error_bad_request_actionable)
-                        binding.btnErrorPrimaryAction.text = getString(R.string.sign_in)
-                        binding.btnErrorUseApiKey.visibility = View.VISIBLE
+                        binding.btnErrorPrimaryAction.text = getString(R.string.codi_reconnect_from_codi)
+                        binding.btnErrorUseApiKey.visibility =
+                            if (CodiHelperFeatures.UPSTREAM_CLOUD) View.VISIBLE else View.GONE
                         binding.btnErrorCustomConnection.visibility = View.VISIBLE
                     } else {
                         binding.textErrorSubtitle.text = getString(R.string.error_bad_request)
@@ -1696,8 +1727,11 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
         )
         binding.btnReconnect.visibility = reconnectVisibility
         binding.btnDisconnectedSignOut.visibility = reconnectVisibility
-        binding.btnSignInBrowser.visibility = signInVisibility
-        binding.btnUseApiKey.visibility = signInVisibility
+        // 코디 도우미: upstream cloud sign-in / API key are hidden; Codi connects through ConnectFromCodiActivity,
+        // and "custom connection" stays as the copy-and-paste fallback.
+        val cloudSignInVisibility = if (CodiHelperFeatures.UPSTREAM_CLOUD) signInVisibility else View.GONE
+        binding.btnSignInBrowser.visibility = cloudSignInVisibility
+        binding.btnUseApiKey.visibility = cloudSignInVisibility
         binding.btnCustomConnection.visibility = signInVisibility
     }
 
@@ -2070,6 +2104,11 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
     }
 
     private fun updateFileAccessBanner() {
+        // 코디 도우미 does not request all-files access (MANAGE_EXTERNAL_STORAGE removed).
+        if (!CODI_FILE_ACCESS) {
+            binding.fileAccessBanner.visibility = View.GONE
+            return
+        }
         when {
             android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R -> {
                 binding.fileAccessBannerText.setText(R.string.file_access_requires_android_11)

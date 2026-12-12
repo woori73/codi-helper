@@ -1,5 +1,6 @@
 package com.mobilerun.portal.service
 
+import com.mobilerun.portal.codi.CodiHelperPolicy
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
@@ -59,7 +60,7 @@ class PortalService : Service(), ConfigManager.ConfigChangeListener {
             },
             context = this,
         )
-        actionDispatcher = ActionDispatcher(apiHandler)
+        actionDispatcher = ActionDispatcher(apiHandler, blockedMethod = CodiHelperPolicy::blocksMethod)
         socketServer = SocketServer(apiHandler, configManager, actionDispatcher!!)
 
         instance = this

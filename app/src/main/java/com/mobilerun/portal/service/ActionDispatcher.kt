@@ -17,6 +17,8 @@ class ActionDispatcher(
     private val apiHandler: ApiHandler,
     private val triggerApi: TriggerApi? = null,
     private val maxBase64UploadBytes: Long = MAX_BASE64_UPLOAD_BYTES,
+    /** 코디 도우미: methods whose permissions the fork removed answer with an error (see CodiHelperPolicy). */
+    private val blockedMethod: (String) -> Boolean = { false },
 ) {
 
     companion object {
@@ -70,6 +72,9 @@ class ActionDispatcher(
     ): ApiResponse {
         // Normalize action name (handle both "action.tap" and "/action/tap" styles)
         val normalized = action.removePrefix("/action/").removePrefix("action.").removePrefix("/")
+        if (blockedMethod(normalized)) {
+            return ApiResponse.Error("$normalized is not available in Codi Helper")
+        }
         if (origin == Origin.WEBSOCKET_REVERSE && SmsBridgeApi.isBridgeCall(normalized, params)) {
             return apiHandler.handleSmsBridge(normalized, params)
         }
