@@ -23,6 +23,7 @@ class PortalApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.mobilerun.portal.ui.AppLanguage.applyKoreanOnce(this)
         val configManager = ConfigManager.getInstance(this)
         configManager.onCloudSessionDropped = { token -> DeviceCodeAuthClient().signOut(token) }
         configManager.onSmsReset = { SmsStore.getInstance(this).resetKeepingRecentAsync() }
