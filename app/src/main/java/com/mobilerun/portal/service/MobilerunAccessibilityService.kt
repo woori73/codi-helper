@@ -212,6 +212,9 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
     }
 
     private lateinit var overlayManager: OverlayManager
+    /** 코디 도우미: floating Codi character shown while Codi controls the phone or is in a call. */
+    lateinit var codiBubble: kr.co.feel2real.codi.helper.CodiBubbleController
+        private set
     private val screenBounds = Rect()
     private lateinit var configManager: ConfigManager
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -246,6 +249,7 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
     override fun onCreate() {
         super.onCreate()
         overlayManager = OverlayManager(this)
+        codiBubble = kr.co.feel2real.codi.helper.CodiBubbleController(this)
         refreshScreenBounds()
 
         // Initialize ConfigManager
@@ -338,6 +342,7 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
 
         val foregroundApplication = ForegroundApplicationWindowResolver.resolve(event) { windows }
         foregroundApplicationTransitionTracker.advance(foregroundApplication?.packageName)
+        foregroundApplication?.let { codiBubble.onForegroundApp(it.packageName) }
 
         // Capture activity name from TYPE_WINDOW_STATE_CHANGED events
         // These events typically indicate navigation to a new activity/screen
@@ -1464,6 +1469,9 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
     //     (a second MediaProjection cannot run concurrently with the streamer's).
     fun takeScreenshotBase64(hideOverlay: Boolean = true): CompletableFuture<String> {
         val future = CompletableFuture<String>()
+        // 코디 도우미: the agent's screenshot never shows the floating Codi bubble.
+        codiBubble.hideForCapture()
+        future.whenComplete { _, _ -> codiBubble.restoreAfterCapture() }
 
         // Temporarily hide overlay if requested
         val wasOverlayDrawingEnabled = if (hideOverlay) {
@@ -1592,6 +1600,7 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
         // connection is gone, and release the read-gate thread. (Do NOT do this
         // in onInterrupt — interrupt is not an unbind.)
         Log.d(TAG, "Accessibility service unbound")
+        codiBubble.destroy()
         if (instance === this) {
             instance = null
             connectedState.value = false
@@ -1607,6 +1616,7 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
         stopSocketServer()
         stopWebSocketServer()
         hideLocalWebSocketConnectionNotification()
+        codiBubble.destroy()
 
         clearVisibleElementSnapshot()
         configManager.removeListener(this)
