@@ -98,7 +98,7 @@ jobs:
 
       # 서명된 빌드만 공개 릴리스로 올린다. 코디 서버의 설치 주소는 고정 이름(latest/download/codi-helper.apk)을 가리킨다.
       - name: Publish signed APK as release
-        if: steps.keystore.outputs.signed == 'true'
+        if: steps.keystore.outputs.signed == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
