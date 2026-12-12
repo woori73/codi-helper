@@ -46,6 +46,8 @@ internal class ReverseConnectionRetryController(
     private val readHttp402Snapshot: () -> ReverseJoinHttp402Snapshot,
     private val setHttp402Blocked: (Boolean) -> Unit,
     private val markExplicitlyDisconnected: () -> Unit = {},
+    /** False for a self-hosted (Codi) server: there a 401 is not final (see [ReverseConnectionRetryPolicy]). */
+    private val officialCloud: () -> Boolean = { true },
 ) {
     fun onStart(explicitReconnect: Boolean): ReverseConnectionStartDecision {
         if (explicitReconnect) {
@@ -79,7 +81,7 @@ internal class ReverseConnectionRetryController(
         reason: String?,
         cancelPendingReconnects: () -> Unit,
     ): ReverseConnectionRetryDecision {
-        val decision = ReverseConnectionRetryPolicy.decisionForClose(reason)
+        val decision = ReverseConnectionRetryPolicy.decisionForClose(reason, officialCloud())
         if (decision is ReverseConnectionRetryDecision.Stop) {
             if (decision.persistHttp402Block) {
                 // Persist before cancellation so any concurrently delivered callback sees the block.
@@ -98,10 +100,19 @@ internal object ReverseConnectionRetryPolicy {
     )
     private val legacyLeadingStatus = Regex("^\\s*(\\d{3})(?:\\b|$)")
 
-    fun decisionForClose(reason: String?): ReverseConnectionRetryDecision {
+    /**
+     * On a self-hosted Codi server a 401 is not final: it also answers while the person's own 「내 폰 연결」 switch or the
+     * admin switch is off, and Codi re-links the helper with a fresh key by itself. Stopping for good there left the phone
+     * disconnected until someone re-paired by hand, so it keeps retrying (paced by the backoff, at most every 30 s).
+     */
+    fun decisionForClose(reason: String?, officialCloud: Boolean = true): ReverseConnectionRetryDecision {
         if (reason == null) return ReverseConnectionRetryDecision.Retry
 
-        return when (extractHttpStatus(reason)) {
+        val status = extractHttpStatus(reason)
+        if (!officialCloud && (status == 401 || (status == null && reason.contains("Unauthorized", ignoreCase = true)))) {
+            return ReverseConnectionRetryDecision.Retry
+        }
+        return when (status) {
             400 -> stop(ConnectionState.BAD_REQUEST)
             401 -> stop(ConnectionState.UNAUTHORIZED)
             402 -> stop(ConnectionState.LIMIT_EXCEEDED, persistHttp402Block = true)

@@ -84,6 +84,15 @@ object CodiHelperPolicy {
     fun shouldReturnToCodi(markedAt: Long, now: Long): Boolean =
         markedAt > 0 && now >= markedAt && now - markedAt <= RETURN_WINDOW_MS
 
+    /**
+     * Codi re-linking this helper with a fresh key for the server the person already chose (the saved URL is that same
+     * Codi server) needs no second 「코디와 연결할까요?」: only the key changes, and the caller is already the pinned Codi app.
+     * Without this a key refresh after a dropped connection waited on a dialog the person often never saw, and the helper
+     * stayed disconnected. A different or empty saved URL still asks.
+     */
+    fun relinkWithoutAsking(savedUrl: String?, url: String?): Boolean =
+        !savedUrl.isNullOrBlank() && savedUrl == url
+
     /** Host shown in the confirm dialog, or null when the URL is not acceptable. */
     fun displayHost(url: String?, allowedHosts: Set<String>): String? =
         if (socketUrl(url, allowedHosts)) URI(url).host.lowercase(Locale.ROOT) else null

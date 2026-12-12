@@ -121,4 +121,16 @@ class CodiHelperPolicyTest {
         assertFalse(CodiHelperPolicy.shouldAskBatteryExemption(saved = true, alreadyExempt = true, askedBefore = false))
         assertFalse(CodiHelperPolicy.shouldAskBatteryExemption(saved = true, alreadyExempt = false, askedBefore = true))
     }
+
+    @Test
+    fun relinkWithoutAsking_onlyForTheSameAlreadyChosenCodiServer() {
+        // given
+        val codi = "wss://feel2real.co.kr/ws/phone-portal"
+        // when / then
+        assertTrue(CodiHelperPolicy.relinkWithoutAsking(codi, codi))
+        assertFalse(CodiHelperPolicy.relinkWithoutAsking(null, codi))
+        assertFalse(CodiHelperPolicy.relinkWithoutAsking("", codi))
+        assertFalse(CodiHelperPolicy.relinkWithoutAsking("wss://api.mobilerun.ai/v1/providers/personal/join", codi))
+        assertFalse(CodiHelperPolicy.relinkWithoutAsking(codi, null))
+    }
 }
