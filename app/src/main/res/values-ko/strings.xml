@@ -674,6 +674,9 @@
 
     <!-- 코디 도우미 (Codi Helper) fork strings -->
     <string name="codi_connect_title">코디와 연결할까요?</string>
+    <string name="codi_bubble_task_description">코디가 휴대폰에서 일하는 중입니다. 누르면 코디로 돌아갑니다.</string>
+    <string name="codi_bubble_call_description">코디와 통화 중입니다. 누르면 코디로 돌아갑니다.</string>
+    <string name="codi_bubble_call_label">통화 중</string>
     <string name="codi_connect_message">코디가 일을 시켰을 때만 이 휴대폰 화면을 읽고 대신 누릅니다.\n결제·송금·삭제·보내기는 코디에서 승인한 뒤에만 누릅니다.\n\n연결 주소: %1$s</string>
     <string name="codi_connect_positive">연결</string>
     <string name="codi_connect_failed">연결 정보를 저장하지 못했어요. 코디에서 다시 시도해 주세요.</string>
