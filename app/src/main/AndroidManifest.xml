@@ -28,6 +28,8 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- 코디 도우미: the floating Codi bubble opens Codi and checks its signing certificate. -->
+        <package android:name="kr.co.feel2real.codi" />
     </queries>
 
     <application
@@ -213,6 +215,15 @@
             android:exported="true"
             android:excludeFromRecents="true"
             android:theme="@style/Theme.Transparent" />
+
+        <!-- 코디 도우미: Codi shows/hides the floating Codi bubble through call() (SHOW_CODI_BUBBLE /
+             HIDE_CODI_BUBBLE). Exported, but every call checks the binder calling uid is the Codi package
+             signed with the pinned certificate; no data is read or returned. -->
+        <provider
+            android:name="kr.co.feel2real.codi.helper.CodiBubbleProvider"
+            android:authorities="${applicationId}.bubble"
+            android:enabled="true"
+            android:exported="true" />
 
         <activity
             android:name=".codi.OpenSourceLicensesActivity"

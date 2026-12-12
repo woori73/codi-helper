@@ -12,9 +12,6 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.content.pm.PackageManager
-import android.content.pm.Signature
-import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
@@ -108,25 +105,7 @@ class ConnectFromCodiActivity : Activity() {
         finish()
     }
 
-    /** The caller's current signing certificate must match the build-time pin. */
-    @Suppress("DEPRECATION")
-    private fun trustedCaller(pkg: String): Boolean {
-        val signatures: Array<Signature>? = try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                val info = packageManager.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES)
-                val signing = info.signingInfo ?: return false
-                if (signing.hasMultipleSigners()) return false
-                signing.apkContentsSigners
-            } else {
-                packageManager.getPackageInfo(pkg, PackageManager.GET_SIGNATURES).signatures
-            }
-        } catch (missing: PackageManager.NameNotFoundException) {
-            return false
-        }
-        if (signatures == null || signatures.size != 1) return false
-        val actual = CodiHelperPolicy.certDigest(signatures[0].toByteArray())
-        return CodiHelperPolicy.trustedCert(BuildConfig.CODI_CERT_SHA256, actual)
-    }
+    private fun trustedCaller(pkg: String): Boolean = CodiCaller.trustedCert(this, pkg)
 
     companion object {
         private const val TAG = "ConnectFromCodi"

@@ -22,6 +22,7 @@
 | 이름·아이콘 | 「코디 도우미」, 코디 스타일 벡터 아이콘. 원본 로고 이미지는 앱에서 뺐습니다 |
 | 화면 문구 | 첫 화면·연결 상태·알림·접근성 설명을 코디 말투 한국어로(영어 기본 문구도 함께) |
 | 연결 통로 | `ConnectFromCodiActivity` 하나 추가 — 코디 앱(패키지 + 서명 SHA-256 확인)만 열 수 있고, 「코디와 연결할까요?」를 사람에게 묻고 나서 저장 |
+| 떠 있는 코디 | 코디가 휴대폰을 조작하는 동안(서버 명령 마지막 뒤 10초까지)·코디와 통화 중 다른 앱으로 나갔을 때 동그란 코디 캐릭터를 다른 앱 위에 띄움. 누르면 코디로, 끌면 이동(가장자리에 붙음). 코디 앱이 앞에 오면 숨김. 접근성 오버레이 창이라 「다른 앱 위에 표시」 권한 불필요 |
 | 원본 클라우드 | 로그인·API 키·크레딧·클라우드 작업 입력 화면 숨김(`CodiHelperFeatures.UPSTREAM_CLOUD = false`) |
 | 자체 업데이트 | 끔(`CodiHelperFeatures.SELF_UPDATE = false`, 업데이트 주소 비움) |
 | 권한 | SMS·위치·연락처·전화 상태·저장소 전체·앱 설치 권한 삭제. 그 기능(`sms/*`, `location/get`, `triggers/*`, `files/*`, `install`)은 오류로 답하고 설정 화면에서 숨김 |
@@ -36,6 +37,23 @@
 - `url`: `wss://<허용 호스트>/ws/phone-portal`만(포트·쿼리·사용자 정보 없음). 허용 호스트는 `-PcodiAllowedHosts=`(기본 `feel2real.co.kr`)
 - `token`: `f2rp_[A-Za-z0-9_-]{20,90}`
 - 결과: 사람이 「연결」을 누르고 저장되면 `RESULT_OK`, 그 밖에는 `RESULT_CANCELED`. 저장 시 「다시 시작 후 자동 연결」이 켜지고 연결을 시작합니다.
+
+### 떠 있는 코디 켜기·끄기(코디 앱 → 도우미, ContentProvider `call` 계약)
+
+```kotlin
+contentResolver.call(
+    Uri.parse("content://kr.co.feel2real.codi.helper.bubble"),
+    "SHOW_CODI_BUBBLE",            // 또는 "HIDE_CODI_BUBBLE"
+    null,
+    bundleOf("reason" to "call"),  // "call" | "task" (HIDE에서 빼면 모두 숨김)
+)  // → Bundle: result = "ok" | "error", error = untrusted_caller | bad_request | accessibility_off | not_ready
+```
+
+- 호출 앱 확인: 바인더 호출 uid의 패키지가 `kr.co.feel2real.codi` 하나뿐이고, 서명 SHA-256 == 빌드 값 `-PcodiCertSha256`(연결 통로와 같은 규칙)
+- `call`: 통화 중 표시(「통화 중」 꼬리표). HIDE 또는 3시간 안전 한도까지 유지, SHOW를 다시 보내면 연장
+- `task`: 서버 명령 없이도 작업 표시. 10초 동안 명령이 없으면 사라짐
+- 코디 앱이 앞에 있으면 언제나 숨김(이유는 남아 있어 다시 나가면 다시 보임)
+- 코디 앱은 Android 11+에서 `<queries><package android:name="kr.co.feel2real.codi.helper"/></queries>`가 있어야 합니다
 
 ### AGPL-3.0 준수
 
