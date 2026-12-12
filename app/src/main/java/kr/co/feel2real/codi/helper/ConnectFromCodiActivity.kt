@@ -16,6 +16,8 @@ import android.content.pm.PackageManager
 import android.content.pm.Signature
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
 import com.mobilerun.portal.BuildConfig
@@ -76,11 +78,29 @@ class ConnectFromCodiActivity : Activity() {
         val saved = handleReverseConnectionConfigInsert(this, config, values) is ApiResponse.Success
         // Only when accessibility is still off: turning it on next is what brings the person back to Codi.
         if (saved && MobilerunAccessibilityService.getInstance() == null) markReturnToCodi(this)
+        if (saved) askBatteryExemptionOnce()
         if (!saved) {
             Toast.makeText(this, R.string.codi_connect_failed, Toast.LENGTH_LONG).show()
         }
         setResult(if (saved) RESULT_OK else RESULT_CANCELED)
         finish()
+    }
+
+    /** Pair once, stay connected: doze would otherwise drop the socket while the screen is off. Asked one time only. */
+    @android.annotation.SuppressLint("BatteryLife")
+    private fun askBatteryExemptionOnce() {
+        val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val exempt = getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) == true
+        if (!CodiHelperPolicy.shouldAskBatteryExemption(true, exempt, prefs.getBoolean(BATTERY_ASKED, false))) return
+        prefs.edit().putBoolean(BATTERY_ASKED, true).apply()
+        try {
+            startActivity(
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not ask for battery optimization exemption", e)
+        }
     }
 
     private fun cancel() {
@@ -112,6 +132,7 @@ class ConnectFromCodiActivity : Activity() {
         private const val TAG = "ConnectFromCodi"
         private const val PREFS = "codi_helper"
         private const val RETURN_AT = "return_to_codi_at"
+        private const val BATTERY_ASKED = "battery_exemption_asked"
 
         /** Codi just paired: when accessibility is turned on soon after, go back to Codi's 「내 폰 연결」 by itself. */
         fun markReturnToCodi(context: Context) {

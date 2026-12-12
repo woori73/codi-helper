@@ -31,8 +31,11 @@ internal class ReverseReconnectBackoff(
         /**
          * A self-hosted server (Codi) is redeployed many times a day and a restart takes about a minute, so a 10 s
          * budget gave up during every deploy and the phone stayed disconnected until the user tapped Reconnect.
+         * Once paired the helper keeps trying (capped at [MAX_DELAY_MS]) for as long as the connection is on:
+         * a person pairs once and never has to reconnect by hand. Only 401/403-style closes stop it.
+         * Large but far from overflow when added to elapsedRealtime.
          */
-        const val SELF_HOSTED_RETRY_BUDGET_MS = 15 * 60_000L
+        const val SELF_HOSTED_RETRY_BUDGET_MS = Long.MAX_VALUE / 4
         const val HEALTHY_CONNECTION_MS = 15_000L
         const val NETWORK_WAIT_DELAY_MS = 5_000L
         const val NETWORK_RECHECK_MS = 15_000L
