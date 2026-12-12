@@ -681,4 +681,5 @@
     <string name="codi_open_source_licenses">오픈소스 라이선스</string>
     <string name="codi_about_header">앱 정보</string>
     <string name="codi_license_notice">코디 도우미는 오픈소스 앱 Mobilerun Portal을 고친 버전입니다.\n\nMobilerun Portal\nCopyright (C) 2025 Niels Schmidt\n원본 소스: https://github.com/droidrun/mobilerun-portal\n\n코디 도우미(수정본)\n수정: Copyright (C) 2026 Feel2Real\n이 앱의 전체 소스: https://github.com/woori73/codi-helper\n\n이 프로그램은 자유 소프트웨어입니다. GNU Affero General Public License 버전 3(AGPL-3.0) 조건에 따라 다시 배포하거나 고칠 수 있습니다. 이 프로그램은 유용하기를 바라며 배포되지만, 상품성이나 특정 목적 적합성에 대한 묵시적 보증을 포함한 어떠한 보증도 없습니다. 자세한 내용은 아래 라이선스 전문 또는 https://www.gnu.org/licenses/agpl-3.0.html 을 보세요.</string>
+    <string name="codi_connect_from_codi">코디에서 연결하기</string>
 </resources>

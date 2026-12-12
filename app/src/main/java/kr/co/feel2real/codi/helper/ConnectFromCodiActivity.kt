@@ -9,6 +9,9 @@ package kr.co.feel2real.codi.helper
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.content.pm.Signature
 import android.os.Build
@@ -20,6 +23,7 @@ import com.mobilerun.portal.R
 import com.mobilerun.portal.api.ApiResponse
 import com.mobilerun.portal.codi.CodiHelperPolicy
 import com.mobilerun.portal.config.ConfigManager
+import com.mobilerun.portal.service.MobilerunAccessibilityService
 import com.mobilerun.portal.service.handleReverseConnectionConfigInsert
 
 /**
@@ -70,6 +74,8 @@ class ConnectFromCodiActivity : Activity() {
             put("enabled", true)
         }
         val saved = handleReverseConnectionConfigInsert(this, config, values) is ApiResponse.Success
+        // Only when accessibility is still off: turning it on next is what brings the person back to Codi.
+        if (saved && MobilerunAccessibilityService.getInstance() == null) markReturnToCodi(this)
         if (!saved) {
             Toast.makeText(this, R.string.codi_connect_failed, Toast.LENGTH_LONG).show()
         }
@@ -104,5 +110,30 @@ class ConnectFromCodiActivity : Activity() {
 
     companion object {
         private const val TAG = "ConnectFromCodi"
+        private const val PREFS = "codi_helper"
+        private const val RETURN_AT = "return_to_codi_at"
+
+        /** Codi just paired: when accessibility is turned on soon after, go back to Codi's 「내 폰 연결」 by itself. */
+        fun markReturnToCodi(context: Context) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putLong(RETURN_AT, System.currentTimeMillis()).apply()
+        }
+
+        /** Called when the accessibility service connects. Opens Codi once, only right after a Codi pairing. */
+        fun returnToCodiIfPending(context: Context) {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val markedAt = prefs.getLong(RETURN_AT, 0L)
+            if (markedAt == 0L) return
+            prefs.edit().remove(RETURN_AT).apply()
+            if (!CodiHelperPolicy.shouldReturnToCodi(markedAt, System.currentTimeMillis())) return
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(CodiHelperPolicy.CODI_PHONE_LINK))
+                .setPackage(BuildConfig.CODI_PACKAGE)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try {
+                context.startActivity(intent)
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not return to Codi", e)
+            }
+        }
     }
 }

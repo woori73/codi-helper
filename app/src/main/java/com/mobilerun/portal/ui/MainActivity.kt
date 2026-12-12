@@ -62,6 +62,7 @@ import com.mobilerun.portal.R
 import com.mobilerun.portal.api.ApiHandler
 import com.mobilerun.portal.auth.DeviceCodeAuthClient
 import com.mobilerun.portal.codi.CodiHelperFeatures
+import com.mobilerun.portal.codi.CodiHelperPolicy
 import com.mobilerun.portal.update.InstallResult
 import com.mobilerun.portal.update.UpdateCheckResult
 import com.mobilerun.portal.update.UpdateChecker
@@ -222,7 +223,8 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
         }
 
         binding.btnSignInBrowser.setOnClickListener {
-            deviceSignIn.show()
+            // 코디 도우미: the main button opens Codi's 「내 폰 연결」, which installs nothing and pairs in one tap.
+            if (CodiHelperFeatures.UPSTREAM_CLOUD) deviceSignIn.show() else openCodiOrRetry()
         }
 
         binding.btnUseApiKey.setOnClickListener {
@@ -1414,17 +1416,19 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
 
     /** Opens the Codi app (its 「내 폰 연결」 issues a new key); retries when Codi is not installed. */
     private fun openCodiOrRetry() {
+        // Codi's 「내 폰 연결」 screen first; older Codi builds without the link just open the app.
+        val phone = Intent(Intent.ACTION_VIEW, Uri.parse(CodiHelperPolicy.CODI_PHONE_LINK))
+            .setPackage(BuildConfig.CODI_PACKAGE)
         val launch = packageManager.getLaunchIntentForPackage(BuildConfig.CODI_PACKAGE)
-        if (launch == null) {
-            retryConnection()
-            return
+        for (intent in listOfNotNull(phone, launch)) {
+            try {
+                startActivity(intent)
+                return
+            } catch (e: Exception) {
+                Log.w("MainActivity", "Could not open Codi", e)
+            }
         }
-        try {
-            startActivity(launch)
-        } catch (e: Exception) {
-            Log.w("MainActivity", "Could not open Codi", e)
-            retryConnection()
-        }
+        retryConnection()
     }
 
     private fun shouldOfferBrowserReauth(state: ConnectionState): Boolean {
@@ -1730,7 +1734,9 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
         // 코디 도우미: upstream cloud sign-in / API key are hidden; Codi connects through ConnectFromCodiActivity,
         // and "custom connection" stays as the copy-and-paste fallback.
         val cloudSignInVisibility = if (CodiHelperFeatures.UPSTREAM_CLOUD) signInVisibility else View.GONE
-        binding.btnSignInBrowser.visibility = cloudSignInVisibility
+        // 코디 도우미: the primary button is 「코디에서 연결하기」; the address/key dialog stays below as the advanced option.
+        binding.btnSignInBrowser.visibility = signInVisibility
+        if (!CodiHelperFeatures.UPSTREAM_CLOUD) binding.btnSignInBrowser.setText(R.string.codi_connect_from_codi)
         binding.btnUseApiKey.visibility = cloudSignInVisibility
         binding.btnCustomConnection.visibility = signInVisibility
     }
