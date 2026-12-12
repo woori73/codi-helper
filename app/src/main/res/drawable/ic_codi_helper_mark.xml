@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 화면 안 로고: 아이콘 배경 원 + 말풍선 얼굴. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/ic_launcher_background"
+        android:pathData="M54,0 a54,54 0 1 0 0.01,0 Z" />
+    <path
+        android:fillColor="@color/codi_helper_mark"
+        android:pathData="M40,30 H68 A12,12 0 0 1 80,42 V60 A12,12 0 0 1 68,72 H50 L38,82 V72 A10,10 0 0 1 28,62 V42 A12,12 0 0 1 40,30 Z" />
+    <path
+        android:fillColor="@color/codi_helper_mark_face"
+        android:pathData="M41,49 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0 Z M59,49 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0 Z" />
+    <path
+        android:strokeColor="@color/codi_helper_mark_face"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M44,59 Q54,66 64,59" />
+</vector>

@@ -1,5 +1,6 @@
 package com.mobilerun.portal.service
 
+import com.mobilerun.portal.codi.CodiHelperPolicy
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.annotation.SuppressLint
@@ -272,7 +273,7 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
         )
 
         this.apiHandler = apiHandler
-        actionDispatcher = ActionDispatcher(apiHandler)
+        actionDispatcher = ActionDispatcher(apiHandler, blockedMethod = CodiHelperPolicy::blocksMethod)
         socketServer = SocketServer(apiHandler, configManager, actionDispatcher)
 
         isInitialized = true

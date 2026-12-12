@@ -1,5 +1,6 @@
 package com.mobilerun.portal.service
 
+import com.mobilerun.portal.codi.CodiHelperPolicy
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -1122,7 +1123,7 @@ class ReverseConnectionService : Service() {
             },
             context = this,
         )
-        return ActionDispatcher(apiHandler)
+        return ActionDispatcher(apiHandler, blockedMethod = CodiHelperPolicy::blocksMethod)
     }
 
     private fun resolveActionDispatcher(normalizedMethod: String): ActionDispatcher? {

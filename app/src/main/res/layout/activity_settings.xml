@@ -401,6 +401,7 @@
 
             <!-- Install Prompt Auto-Accept -->
             <LinearLayout
+                android:id="@+id/row_install_auto_accept"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
@@ -560,6 +561,7 @@
 
             <!-- Install Unknown Apps -->
             <LinearLayout
+                android:id="@+id/row_install_unknown_apps"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
@@ -960,6 +962,7 @@
             </LinearLayout>
 
             <TextView
+                android:id="@+id/text_automation_header"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/settings_automation"
@@ -1259,6 +1262,7 @@
                 android:layout_marginVertical="8dp" />
 
             <TextView
+                android:id="@+id/text_update_section_header"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="24dp"
@@ -1286,6 +1290,17 @@
                 android:layout_marginHorizontal="24dp"
                 android:layout_marginBottom="8dp"
                 android:text="@string/update_check_for_updates"
+                app:cornerRadius="8dp" />
+
+            <!-- 코디 도우미: 오픈소스 라이선스 (원본 저작권, AGPL-3.0, 포크 소스 주소) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_open_source_licenses"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="24dp"
+                android:layout_marginBottom="8dp"
+                android:text="@string/codi_open_source_licenses"
                 app:cornerRadius="8dp" />
 
             <View

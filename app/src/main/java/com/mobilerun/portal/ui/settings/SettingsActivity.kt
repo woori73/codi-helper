@@ -50,6 +50,8 @@ import com.mobilerun.portal.triggers.TriggerRepository
 import com.mobilerun.portal.ui.AppLanguage
 import com.mobilerun.portal.ui.addWhitespaceStrippingWatcher
 import com.mobilerun.portal.ui.triggers.TriggerRulesActivity
+import com.mobilerun.portal.codi.CodiHelperFeatures
+import com.mobilerun.portal.codi.OpenSourceLicensesActivity
 import com.mobilerun.portal.update.InstallResult
 import com.mobilerun.portal.update.UpdateCheckResult
 import com.mobilerun.portal.update.UpdateChecker
@@ -189,6 +191,30 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
         setupEventFilters()
         setupUpdateSection()
         setupResetButton()
+        applyCodiHelperSettings()
+    }
+
+    /**
+     * 코디 도우미: hide upstream sections whose permissions or cloud features this fork removed
+     * (SMS, location, APK install, automation triggers, self-update) and add 「오픈소스 라이선스」.
+     */
+    private fun applyCodiHelperSettings() {
+        listOf(
+            binding.smsDiagnosticsSection,
+            binding.smsCloudSection,
+            binding.locationSection,
+            binding.rowInstallUnknownApps,
+            binding.rowInstallAutoAccept,
+            binding.textAutomationHeader,
+            binding.openTriggersButton,
+        ).forEach { it.visibility = View.GONE }
+        if (!CodiHelperFeatures.SELF_UPDATE) {
+            binding.textUpdateSectionHeader.setText(R.string.codi_about_header)
+            binding.btnCheckUpdates.visibility = View.GONE
+        }
+        binding.btnOpenSourceLicenses.setOnClickListener {
+            startActivity(Intent(this, OpenSourceLicensesActivity::class.java))
+        }
     }
 
     private fun setupToolbar() {
@@ -816,6 +842,7 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
     }
 
     private fun runLiveUpdateCheck() {
+        if (!CodiHelperFeatures.SELF_UPDATE) return
         if (UpdateChecker.isUpdateInstallInProgress()) {
             showUpdateInProgressState()
             return
@@ -1129,7 +1156,7 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
         authToken: String = currentCreditsToken(),
         cloudBaseUrl: String? = PortalCloudClient.deriveCloudBaseUrl(currentCreditsReverseConnectionUrl()),
     ) {
-        val showSection = authToken.isNotBlank()
+        val showSection = CodiHelperFeatures.UPSTREAM_CLOUD && authToken.isNotBlank()
         binding.textCreditsSectionHeader.visibility = if (showSection) View.VISIBLE else View.GONE
         binding.cardCreditsSettings.visibility = if (showSection) View.VISIBLE else View.GONE
         if (!showSection) {

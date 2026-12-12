@@ -1,8 +1,8 @@
 <resources>
-    <string name="app_name">Mobilerun Portal</string>
-    <string name="accessibility_service_description">Mobilerun Portal identifies and visualizes UI elements on screen. This service helps to detect which elements are visible to the user by examining the layers of the UI, which is useful for UI analysis and automation.</string>
-    <string name="keyboard_name">Mobilerun Keyboard</string>
-    <string name="keyboard_on">Mobilerun Keyboard</string>
+    <string name="app_name">코디 도우미</string>
+    <string name="accessibility_service_description">Codi Helper reads the text and buttons on screen and taps or types for you only while doing a phone task you asked Codi to do. It never types into password or verification-code fields, and it presses final buttons such as pay, transfer, delete or send only after you approve in Codi. Screen content goes only to Codi (the F2R server) for that task and is not used for ads or sold. Stop it at any time with Disconnect in Codi settings or by uninstalling this app.</string>
+    <string name="keyboard_name">Codi Helper Keyboard</string>
+    <string name="keyboard_on">Codi Helper Keyboard</string>
 
     <!-- Activity Main -->
     <string name="settings_content_description">Settings</string>
@@ -88,7 +88,7 @@
     <string name="task_prompt_notification_completed_title">Task completed</string>
     <string name="task_prompt_notification_failed_title">Task failed</string>
     <string name="task_prompt_notification_cancelled_title">Task cancelled</string>
-    <string name="task_prompt_notification_default_message">Portal task is running.</string>
+    <string name="task_prompt_notification_default_message">Codi is working on your phone.</string>
     <string name="task_navigation_back">Back</string>
     <string name="task_history_title">Tasks</string>
     <string name="task_history_search_hint">Search task prompts</string>
@@ -174,23 +174,23 @@
     <string name="allow_external_connections_label">Enable local WebSocket server</string>
     <string name="port_label">Port</string>
     <string name="websocket_server_started">WebSocket server started on port %1$d</string>
-    <string name="reverse_connection_header">Cloud Connection</string>
+    <string name="reverse_connection_header">Codi Connection</string>
     <string name="connect_to_host_label">Connect to Host</string>
     <string name="initiate_outbound_connection_label">Connect device to remote server</string>
     <string name="reconnect_after_restart_label">Reconnect After Restart</string>
-    <string name="reconnect_after_restart_description">Reconnect automatically after the phone restarts or Portal updates</string>
+    <string name="reconnect_after_restart_description">Reconnect to Codi automatically after the phone restarts or Codi Helper updates</string>
     <string name="host_url_hint">Server URL</string>
     <string name="token_optional_hint">API Key</string>
-    <string name="reverse_connection_connected">Reverse connection established</string>
-    <string name="reverse_connection_service_title">Reverse connection active</string>
-    <string name="reverse_connection_service_text">Keeping device connected for tasks</string>
+    <string name="reverse_connection_connected">Connected to Codi</string>
+    <string name="reverse_connection_service_title">Codi Helper is connected to Codi</string>
+    <string name="reverse_connection_service_text">Reads and taps the screen only for phone tasks you give Codi</string>
     <string name="local_connection_service_title">Local connection active</string>
     <string name="local_connection_service_text">WebSocket server is ready for local tasks</string>
     <string name="disable_ws_server_action">Disable WS Server</string>
-    <string name="reverse_connection_disconnect_action">Disconnect</string>
+    <string name="reverse_connection_disconnect_action">Stop</string>
     <string name="reverse_connection_alert_channel">Connection alerts</string>
-    <string name="reverse_connection_gave_up_title">Disconnected from Mobilerun</string>
-    <string name="reverse_connection_gave_up_text">Couldn’t reach Mobilerun. Open Portal to reconnect.</string>
+    <string name="reverse_connection_gave_up_title">Disconnected from Codi</string>
+    <string name="reverse_connection_gave_up_text">Reconnect from \"Connect my phone\" in the Codi app.</string>
     <string name="event_filters_header">EVENT FILTERS</string>
     <string name="notifications_label">Notifications</string>
     <string name="push_system_notifications_label">Push system notifications</string>
@@ -207,7 +207,7 @@
     <string name="keep_screen_awake_notification_text">Monitoring the device to prevent screen sleep</string>
     <string name="keep_screen_awake_notification_stop">Stop</string>
     <string name="local_server_notification_channel">Local server</string>
-    <string name="local_server_notification_title">Portal local server running</string>
+    <string name="local_server_notification_title">Codi Helper local server running</string>
     <string name="local_server_notification_text">Keeps the HTTP and WebSocket servers reachable</string>
 
     <!-- Permission Dialog -->
@@ -262,8 +262,8 @@
     <string name="connect_with_api_key_subtitle">Enter your API key to connect</string>
     <string name="api_key_hint">API Key</string>
     <string name="connect_button">Connect</string>
-    <string name="connect_to_mobilerun_title">Connect to Mobilerun</string>
-    <string name="connect_to_mobilerun_subtitle">Choose how to authenticate this device</string>
+    <string name="connect_to_mobilerun_title">Connect to Codi</string>
+    <string name="connect_to_mobilerun_subtitle">In the Codi app, open \"Connect my phone\" and tap Connect Codi Helper</string>
     <string name="sign_in">Sign In</string>
     <string name="device_sign_in_title">Sign in to Mobilerun</string>
     <string name="device_sign_in_subtitle">Scan the QR code with another device, or open the address below and enter the code.</string>
@@ -281,11 +281,11 @@
     <string name="signed_in_with_mobilerun">Signed in with Mobilerun. Enter a key to replace it.</string>
     <string name="sign_out">Sign Out</string>
     <string name="use_api_key">Use API Key</string>
-    <string name="custom_connection">Custom Connection</string>
+    <string name="custom_connection">Enter address and key</string>
     <string name="reconnect">Reconnect</string>
     <string name="saved_connection_title">Disconnected</string>
-    <string name="saved_connection_subtitle">This device is still signed in</string>
-    <string name="error_unauthorized_actionable">Mobilerun rejected the saved sign-in. Sign in again or use an API key.</string>
+    <string name="saved_connection_subtitle">The connection is still saved on this phone</string>
+    <string name="error_unauthorized_actionable">Codi did not accept the saved key. Reconnect from \"Connect my phone\" in the Codi app.</string>
     <string name="sign_out_confirmation_title">Sign out on this device?</string>
     <string name="sign_out_confirmation_message">This removes the Mobilerun sign-in from this device.</string>
 
@@ -293,7 +293,7 @@
     <string name="connection_failed_title">Connection Failed</string>
     <string name="error_unauthorized">Unauthorized \u2014 check your API key</string>
     <string name="error_limit_exceeded">Your plan or available device slots don’t allow this device to connect. Update the plan or free a slot, then retry.</string>
-    <string name="error_bad_request_actionable">Saved Mobilerun credentials may belong to a different account. Sign in again or update the connection.</string>
+    <string name="error_bad_request_actionable">The saved connection does not match. Reconnect from \"Connect my phone\" in the Codi app.</string>
     <string name="error_bad_request">Bad request \u2014 check token and headers</string>
     <string name="error_unknown">An unknown error occurred</string>
     <string name="connecting_subtitle">Establishing connection\u2026</string>
@@ -499,7 +499,7 @@
     <string name="main_state_received">Combined state received successfully!</string>
     <string name="main_file_access_settings_error">Could not open file access settings</string>
     <string name="main_keyboard_settings_error">Error opening keyboard settings</string>
-    <string name="main_enable_accessibility">Please enable Mobilerun Portal in Accessibility Services</string>
+    <string name="main_enable_accessibility">Please turn on Codi Helper in Accessibility settings</string>
     <string name="main_accessibility_settings_error">Error opening accessibility settings</string>
     <string name="main_response_logs">Response Logs</string>
     <string name="main_no_logs">No logs available. Fetch data first.</string>
@@ -551,7 +551,7 @@
     <string name="trigger_editor_battery_threshold">Battery threshold</string>
     <string name="trigger_rules_clear_all">Clear all</string>
     <string name="main_custom_connection_title">Connect to a custom WebSocket server</string>
-    <string name="main_connected_to_cloud">Connected to Cloud</string>
+    <string name="main_connected_to_cloud">Connected to Codi</string>
     <string name="main_connecting">Connecting...</string>
     <string name="main_reconnecting">Reconnecting...</string>
     <string name="main_version">Version: %1$s</string>
@@ -654,7 +654,7 @@
     <string name="update_package_unverified">Downloaded APK package could not be verified</string>
     <string name="update_package_mismatch">Downloaded APK package mismatch: expected %1$s, got %2$s</string>
     <string name="settings_notification_permission_granted">Notification permission granted</string>
-    <string name="settings_grant_notification_access">Please grant Notification Access to Mobilerun Portal</string>
+    <string name="settings_grant_notification_access">Please grant Notification Access to Codi Helper</string>
     <string name="settings_open_settings_failed">Error opening settings</string>
     <string name="settings_invalid_port">Invalid port</string>
     <string name="main_install_success">App installed successfully</string>
@@ -670,4 +670,14 @@
     <string name="trigger_validation_future">Choose a future date and time</string>
     <string name="trigger_validation_recurring_time">Choose a recurring time</string>
     <string name="trigger_validation_weekday">Choose at least one weekday</string>
+
+    <!-- 코디 도우미 (Codi Helper) fork strings -->
+    <string name="codi_connect_title">Connect to Codi?</string>
+    <string name="codi_connect_message">Codi Helper reads and taps this phone\'s screen only when Codi gives it a task.\nPay, transfer, delete and send are pressed only after you approve in Codi.\n\nServer: %1$s</string>
+    <string name="codi_connect_positive">Connect</string>
+    <string name="codi_connect_failed">Could not save the connection. Please try again from Codi.</string>
+    <string name="codi_reconnect_from_codi">Reconnect from Codi</string>
+    <string name="codi_open_source_licenses">Open source licenses</string>
+    <string name="codi_about_header">About</string>
+    <string name="codi_license_notice">Codi Helper is a modified version of the open source app Mobilerun Portal.\n\nMobilerun Portal\nCopyright (C) 2025 Niels Schmidt\nOriginal source: https://github.com/droidrun/mobilerun-portal\n\nCodi Helper (modified version)\nModifications: Copyright (C) 2026 Feel2Real\nComplete source of this app: https://github.com/woori73/codi-helper\n\nThis program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License version 3 (AGPL-3.0). This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the full license below or https://www.gnu.org/licenses/agpl-3.0.html.</string>
 </resources>

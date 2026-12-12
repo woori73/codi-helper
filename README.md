@@ -1,3 +1,80 @@
+# 코디 도우미 (Codi Helper) — fork of Mobilerun Portal
+
+> **이 저장소는 [droidrun/mobilerun-portal](https://github.com/droidrun/mobilerun-portal)(AGPL-3.0)의 포크입니다.**
+> **This repository is a fork of [droidrun/mobilerun-portal](https://github.com/droidrun/mobilerun-portal) (AGPL-3.0).**
+> 아래 「원본 README」 이후 내용은 원본 프로젝트의 설명이며, 원본 이름·로고는 원본 프로젝트의 것입니다.
+> Everything below "Original README" is the upstream project's text; its names and logos belong to the upstream project.
+
+## 한국어
+
+**코디 도우미**는 코디(Feel2Real의 개인 AI 비서) 사용자가 코디에게 휴대폰 일을 시켰을 때, 그 일을 하는 동안만
+화면의 글과 버튼을 읽고 대신 누르는 안드로이드 앱입니다. 판단은 코디(F2R 서버)가 하고, 이 앱은 화면 읽기·누르기만 합니다.
+
+- 휴대폰이 코디 서버로 바깥 방향 연결(`wss://feel2real.co.kr/ws/phone-portal`)을 엽니다. 원본의 공개 프로토콜을 그대로 씁니다.
+- 결제·송금·삭제·보내기 같은 마지막 버튼과 비밀번호 칸은 코디 서버 코드가 막고, 사용자가 코디에서 승인해야만 진행합니다.
+- 코디 앱과 F2R 서버는 이 앱과 별도 프로그램이며, 이 포크의 코드를 담지 않고 공개 프로토콜로만 대화합니다.
+
+### 원본에서 바꾼 것
+
+| 항목 | 내용 |
+|---|---|
+| 앱 id | `kr.co.feel2real.codi.helper` (원본 `com.mobilerun.portal`과 따로 설치). 코드 패키지(namespace)는 원본 그대로 |
+| 이름·아이콘 | 「코디 도우미」, 코디 스타일 벡터 아이콘. 원본 로고 이미지는 앱에서 뺐습니다 |
+| 화면 문구 | 첫 화면·연결 상태·알림·접근성 설명을 코디 말투 한국어로(영어 기본 문구도 함께) |
+| 연결 통로 | `ConnectFromCodiActivity` 하나 추가 — 코디 앱(패키지 + 서명 SHA-256 확인)만 열 수 있고, 「코디와 연결할까요?」를 사람에게 묻고 나서 저장 |
+| 원본 클라우드 | 로그인·API 키·크레딧·클라우드 작업 입력 화면 숨김(`CodiHelperFeatures.UPSTREAM_CLOUD = false`) |
+| 자체 업데이트 | 끔(`CodiHelperFeatures.SELF_UPDATE = false`, 업데이트 주소 비움) |
+| 권한 | SMS·위치·연락처·전화 상태·저장소 전체·앱 설치 권한 삭제. 그 기능(`sms/*`, `location/get`, `triggers/*`, `files/*`, `install`)은 오류로 답하고 설정 화면에서 숨김 |
+| 라이선스 화면 | 설정 → 「오픈소스 라이선스」: 원본 저작권, AGPL-3.0 전문, 이 포크 소스 주소 |
+| 빌드 | `.github/workflows/codi-helper-release.yml` (수동 실행으로 릴리스 APK) |
+
+### 코디 앱과의 연결 규칙(intent 계약)
+
+- 명시적 컴포넌트: `kr.co.feel2real.codi.helper/kr.co.feel2real.codi.helper.ConnectFromCodiActivity`
+- `startActivityForResult`로만 호출(호출한 앱 확인용). extra: `url`(String), `token`(String)
+- 호출 앱: 패키지 `kr.co.feel2real.codi` + 현재 서명 인증서 SHA-256 == 빌드 값 `-PcodiCertSha256=…` (비어 있으면 모두 거절)
+- `url`: `wss://<허용 호스트>/ws/phone-portal`만(포트·쿼리·사용자 정보 없음). 허용 호스트는 `-PcodiAllowedHosts=`(기본 `feel2real.co.kr`)
+- `token`: `f2rp_[A-Za-z0-9_-]{20,90}`
+- 결과: 사람이 「연결」을 누르고 저장되면 `RESULT_OK`, 그 밖에는 `RESULT_CANCELED`. 저장 시 「다시 시작 후 자동 연결」이 켜지고 연결을 시작합니다.
+
+### AGPL-3.0 준수
+
+- 원본 `LICENSE`와 저작권 표시를 그대로 둡니다. 이 포크의 전체 소스는 이 저장소에 공개합니다.
+- 앱 안 「오픈소스 라이선스」 화면에서 원본 저작권, 라이선스 전문, 이 저장소 주소를 보여 줍니다.
+- 배포하는 APK마다 그 APK를 만든 이 저장소의 커밋을 공개 상태로 둡니다.
+
+### 빌드
+
+```bash
+./gradlew :app:assembleRelease -PcodiCertSha256=<코디 앱 서명 SHA-256> [-PcodiAllowedHosts=feel2real.co.kr]
+```
+
+릴리스 서명 키는 저장소 비밀값 `CODI_HELPER_KEYSTORE_BASE64`, `CODI_HELPER_KEYSTORE_PASSWORD`, `CODI_HELPER_KEYSTORE_KEY_ALIAS`,
+`CODI_HELPER_KEYSTORE_KEY_PASSWORD`로만 넣습니다. 없으면 디버그 서명 APK(시험용)가 나옵니다.
+
+## English
+
+**Codi Helper** lets Codi (Feel2Real's personal AI assistant) operate the phone: only while doing a phone task the user
+asked Codi for, it reads on-screen text and buttons and taps or types. The decisions are made by the Codi (F2R) server;
+this app only reads and taps the screen.
+
+What changed from upstream: distinct application id `kr.co.feel2real.codi.helper` (code namespace unchanged); name
+「코디 도우미」 and a Codi-style vector icon (upstream logo images removed); Korean/English Codi wording on the screens users
+see; one new entry point `ConnectFromCodiActivity` that only the Codi app (package + signing-certificate SHA-256 pinned at
+build time) can open and that asks the person before saving the reverse-connection URL and token; upstream cloud sign-in,
+API key, credits and cloud task UI hidden; self-updater disabled; SMS, location, contacts, phone-state, all-files storage and
+package-install permissions removed (the related methods answer with an error and their settings are hidden); an
+"Open source licenses" screen with the upstream copyright, the full AGPL-3.0 text and this repository's URL; and a
+manual GitHub Actions workflow that builds the release APK.
+
+AGPL-3.0 compliance: the upstream `LICENSE` and copyright notices are kept, the complete source of this fork is public in
+this repository, and the app shows the license and the source URL. Codi and the F2R server are separate programs that talk
+to this app only over its public protocol.
+
+---
+
+# Original README (upstream Mobilerun Portal)
+
 <p align="center">
   <br><br><br>
   <picture>

@@ -1,0 +1,97 @@
+name: Codi Helper release APK
+
+# 코디 도우미 release APK, built only on demand (Actions → "Codi Helper release APK" → Run workflow).
+# Signing: if the repository secrets CODI_HELPER_KEYSTORE_BASE64 / _PASSWORD / _KEY_ALIAS / _KEY_PASSWORD
+# exist, the APK is signed with that key. Otherwise it is DEBUG-SIGNED (test install only, not for distribution;
+# Codi's pinned helper fingerprint will not match it).
+# The Codi app signing-certificate SHA-256 comes from the workflow input or the repository variable CODI_CERT_SHA256
+# (not a secret). Empty = the connect screen rejects every caller.
+
+on:
+  workflow_dispatch:
+    inputs:
+      codi_cert_sha256:
+        description: "Codi app signing certificate SHA-256 (64 hex, colons allowed). Empty = use repo variable CODI_CERT_SHA256."
+        required: false
+        default: ""
+      version_name:
+        description: "versionName (empty = gradle.properties)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: gradle
+
+      - name: Decode release keystore (if configured)
+        id: keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.CODI_HELPER_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${KEYSTORE_BASE64}" ]]; then
+            echo "${KEYSTORE_BASE64}" | base64 -d > "${RUNNER_TEMP}/codi-helper.jks"
+            echo "CODI_HELPER_KEYSTORE_PATH=${RUNNER_TEMP}/codi-helper.jks" >> "${GITHUB_ENV}"
+            echo "signed=release" >> "${GITHUB_OUTPUT}"
+          else
+            echo "::warning::No CODI_HELPER_KEYSTORE_BASE64 secret. The APK will be DEBUG-SIGNED (test only, not for distribution)."
+            echo "signed=debug" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Unit tests (Codi link policy)
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests 'com.mobilerun.portal.codi.*'
+
+      - name: Build release APK
+        env:
+          CODI_HELPER_KEYSTORE_PASSWORD: ${{ secrets.CODI_HELPER_KEYSTORE_PASSWORD }}
+          CODI_HELPER_KEYSTORE_KEY_ALIAS: ${{ secrets.CODI_HELPER_KEYSTORE_KEY_ALIAS }}
+          CODI_HELPER_KEYSTORE_KEY_PASSWORD: ${{ secrets.CODI_HELPER_KEYSTORE_KEY_PASSWORD }}
+          INPUT_CERT: ${{ github.event.inputs.codi_cert_sha256 }}
+          VAR_CERT: ${{ vars.CODI_CERT_SHA256 }}
+          INPUT_VERSION: ${{ github.event.inputs.version_name }}
+        run: |
+          set -euo pipefail
+          CERT="${INPUT_CERT:-${VAR_CERT:-}}"
+          if [[ -z "${CERT}" ]]; then
+            echo "::warning::No Codi certificate SHA-256 given. ConnectFromCodiActivity will reject every caller (copy-and-paste connection still works)."
+          fi
+          ARGS=(-PcodiCertSha256="${CERT}")
+          if [[ -n "${INPUT_VERSION}" ]]; then
+            ARGS+=(-PversionName="${INPUT_VERSION}")
+          fi
+          ./gradlew --no-daemon :app:assembleRelease "${ARGS[@]}"
+
+      - name: Show signing certificate (put its SHA-256 into Codi's codiHelperCertSha256)
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          BUILD_TOOLS_DIR="$(find "${SDK_ROOT}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n1)"
+          APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -n1)"
+          [[ -n "${APK}" ]]
+          "${BUILD_TOOLS_DIR}/apksigner" verify --print-certs "${APK}" | tee "${RUNNER_TEMP}/certs.txt"
+          {
+            echo "### Codi Helper APK"
+            echo "- signing: ${{ steps.keystore.outputs.signed }}"
+            echo '```'
+            cat "${RUNNER_TEMP}/certs.txt"
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: codi-helper-${{ steps.keystore.outputs.signed }}-signed-${{ github.run_number }}
+          path: app/build/outputs/apk/release/*.apk
+          retention-days: 30

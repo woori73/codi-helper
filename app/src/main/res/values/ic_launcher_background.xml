@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#000000</color>
+    <!-- 코디 도우미 아이콘 색(코디 앱과 같은 민트 배경 + 짙은 초록 말풍선) -->
+    <color name="ic_launcher_background">#CFF1E4</color>
+    <color name="codi_helper_mark">#0F5C46</color>
+    <color name="codi_helper_mark_face">#CFF1E4</color>
 </resources>
