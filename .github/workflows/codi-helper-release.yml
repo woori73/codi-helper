@@ -20,7 +20,7 @@ on:
         default: ""
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -95,3 +95,16 @@ jobs:
           name: codi-helper-${{ steps.keystore.outputs.signed }}-signed-${{ github.run_number }}
           path: app/build/outputs/apk/release/*.apk
           retention-days: 30
+
+      # 서명된 빌드만 공개 릴리스로 올린다. 코디 서버의 설치 주소는 고정 이름(latest/download/codi-helper.apk)을 가리킨다.
+      - name: Publish signed APK as release
+        if: steps.keystore.outputs.signed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -n1)"
+          cp "${APK}" "${RUNNER_TEMP}/codi-helper.apk"
+          TAG="codi-helper-${{ github.run_number }}"
+          gh release create "${TAG}" "${RUNNER_TEMP}/codi-helper.apk" --repo "${GITHUB_REPOSITORY}" \
+            --title "코디 도우미 ${{ github.run_number }}" --notes "코디 「내 폰 연결」용 코디 도우미 앱(서명됨). 원본: Mobilerun Portal (AGPL-3.0)." --latest
