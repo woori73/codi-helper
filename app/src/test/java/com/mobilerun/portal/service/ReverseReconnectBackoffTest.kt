@@ -165,4 +165,25 @@ class ReverseReconnectBackoffTest {
 
         assertEquals(30_000L, delayMs)
     }
+
+    @Test
+    fun givenSelfHostedServer_whenItRestartsForAMinute_thenRetriesKeepGoingUntilItIsBack() {
+        // given: a Codi server redeploy (about a minute) with the self-hosted budget
+        val backoff = ReverseReconnectBackoff(random = { 0.5 }, budgetMs = { reconnectBudgetMs(officialCloud = false) })
+        // when: retries through the restart
+        var nowMs = 0L
+        while (nowMs < 90_000L) {
+            val delay = backoff.nextRetry(nowMs, networkAvailable = true)
+            // then: never gives up and never waits longer than the 30 s cap
+            assertTrue(delay != null && delay <= ReverseReconnectBackoff.MAX_DELAY_MS)
+            nowMs += delay!!
+        }
+    }
+
+    @Test
+    fun givenOfficialOrSelfHosted_whenChoosingBudget_thenOnlySelfHostedGetsTheLongOne() {
+        assertEquals(ReverseReconnectBackoff.RETRY_BUDGET_MS, reconnectBudgetMs(officialCloud = true))
+        assertEquals(ReverseReconnectBackoff.SELF_HOSTED_RETRY_BUDGET_MS, reconnectBudgetMs(officialCloud = false))
+        assertTrue(ReverseReconnectBackoff.SELF_HOSTED_RETRY_BUDGET_MS >= 5 * 60_000L)
+    }
 }

@@ -86,6 +86,23 @@ class ReverseConnectionRetryPolicyTest {
     }
 
     @Test
+    fun serverRestartCloses_remainRetryable() {
+        // A Codi deploy: the server closes with 1001/1012 (no HTTP status), then nginx answers 502 until it is back.
+        listOf(
+            "",
+            "Going Away",
+            "Service Restart",
+            "Invalid status code received: 502 Bad Gateway",
+            "Invalid status code received: 504 Gateway Timeout",
+        ).forEach { reason ->
+            assertEquals(
+                ReverseConnectionRetryDecision.Retry,
+                ReverseConnectionRetryPolicy.decisionForClose(reason),
+            )
+        }
+    }
+
+    @Test
     fun transientAndUnknownFailures_remainRetryable() {
         listOf(
             "409 Conflict",

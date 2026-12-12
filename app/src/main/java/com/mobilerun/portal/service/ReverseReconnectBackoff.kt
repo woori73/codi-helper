@@ -20,12 +20,19 @@ internal class ReverseReconnectBackoff(
     private val networkRecheckMs: Long = NETWORK_RECHECK_MS,
     private val random: () -> Double = { Random.nextDouble() },
     private val onNetworkRecheck: () -> Unit = {},
+    /** Budget for the current outage, read when it starts (lets a self-hosted server get a longer one). */
+    private val budgetMs: () -> Long = { retryBudgetMs },
 ) {
     companion object {
         const val BASE_DELAY_MS = 1_000L
         const val MAX_DELAY_MS = 30_000L
         const val JITTER_RATIO = 0.2
         const val RETRY_BUDGET_MS = 10_000L
+        /**
+         * A self-hosted server (Codi) is redeployed many times a day and a restart takes about a minute, so a 10 s
+         * budget gave up during every deploy and the phone stayed disconnected until the user tapped Reconnect.
+         */
+        const val SELF_HOSTED_RETRY_BUDGET_MS = 15 * 60_000L
         const val HEALTHY_CONNECTION_MS = 15_000L
         const val NETWORK_WAIT_DELAY_MS = 5_000L
         const val NETWORK_RECHECK_MS = 15_000L
@@ -53,7 +60,7 @@ internal class ReverseReconnectBackoff(
             return jittered(networkWaitDelayMs)
         }
         recheckUntilMs?.let { return if (nowMs < it) jittered(networkWaitDelayMs) else null }
-        val deadline = deadlineMs ?: (nowMs + retryBudgetMs).also { deadlineMs = it }
+        val deadline = deadlineMs ?: (nowMs + budgetMs()).also { deadlineMs = it }
         val delayMs = jittered(
             (baseDelayMs shl failures.coerceAtMost(MAX_SHIFT)).coerceAtMost(maxDelayMs),
         )
@@ -83,3 +90,7 @@ internal class ReverseReconnectBackoff(
         return (delayMs * jitter).toLong().coerceAtLeast(1L)
     }
 }
+
+/** Retry budget per outage: the official cloud keeps the short one, any other (self-hosted) server waits out a redeploy. */
+internal fun reconnectBudgetMs(officialCloud: Boolean): Long =
+    if (officialCloud) ReverseReconnectBackoff.RETRY_BUDGET_MS else ReverseReconnectBackoff.SELF_HOSTED_RETRY_BUDGET_MS

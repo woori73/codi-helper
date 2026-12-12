@@ -162,7 +162,15 @@ class ReverseConnectionService : Service() {
     @Volatile
     private var foregroundSuppressed = false
 
-    private val reconnectBackoff = ReverseReconnectBackoff(onNetworkRecheck = ::recheckNetworks)
+    private val reconnectBackoff = ReverseReconnectBackoff(
+        onNetworkRecheck = ::recheckNetworks,
+        budgetMs = {
+            reconnectBudgetMs(
+                ::configManager.isInitialized &&
+                    configManager.isOfficialCloudUrl(configManager.reverseConnectionUrlOrDefault),
+            )
+        },
+    )
     private val sessionExecutor = Executors.newSingleThreadExecutor()
     private val sessionChecker by lazy {
         CloudSessionChecker(
