@@ -201,8 +201,6 @@ class ScreenshotContractTest {
         mockkObject(MobilerunAccessibilityService.Companion)
         every { MobilerunAccessibilityService.getInstance() } returns accessibility
         every { accessibility.getActionDispatcher() } returns dispatcher
-        // No floating Codi bubble in JVM tests (dispatchAndRespond reads it before every command).
-        every { accessibility.codiBubble } returns null
         val executor = Executors.newSingleThreadExecutor()
         val frames = LinkedBlockingQueue<Any>()
         val client = mockk<WebSocketClient>(relaxed = true)
