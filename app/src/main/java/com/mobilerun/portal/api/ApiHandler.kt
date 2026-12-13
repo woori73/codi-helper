@@ -94,8 +94,8 @@ class ApiHandler(
         private const val A11Y_READ_TIMEOUT_MS = 2_000L
         private const val EMPTY_TREE_MESSAGE =
             "Accessibility tree is empty: the service is connected but returned no UI " +
-                "nodes (no active window / root filtered out). Toggle Mobilerun " +
-                "Accessibility off and on; reboot the device if it persists."
+                "nodes (no active window / root filtered out). Toggle Codi Helper " +
+                "accessibility off and on; reboot the device if it persists."
         private const val APP_LAUNCH_REQUIRES_ACCESSIBILITY = "App launch requires Accessibility service"
         const val ACTION_INSTALL_RESULT = "com.mobilerun.portal.action.INSTALL_RESULT"
         const val EXTRA_INSTALL_SUCCESS = "install_success"
@@ -500,11 +500,11 @@ class ApiHandler(
 
     fun getClipboard(): ApiResponse {
         if (!isKeyboardImeActiveAndSelected()) {
-            return ApiResponse.Error("Clipboard read requires Mobilerun Keyboard to be selected")
+            return ApiResponse.Error("Clipboard read requires Codi Helper Keyboard to be selected")
         }
 
         val ime = getKeyboardIME() ?: MobilerunKeyboardIME.getInstance()
-            ?: return ApiResponse.Error("Clipboard read requires Mobilerun Keyboard to be active")
+            ?: return ApiResponse.Error("Clipboard read requires Codi Helper Keyboard to be active")
         val text = ime.getClipboardText()
             ?: return ApiResponse.Error("Clipboard is empty or access was denied")
 
@@ -867,7 +867,7 @@ class ApiHandler(
             return ApiResponse.Error("Missing required param: 'package'")
         }
         if (packageName == context.packageName) {
-            return ApiResponse.Error("Refusing to stop Mobilerun Portal")
+            return ApiResponse.Error("Refusing to stop Codi Helper")
         }
 
         val pm = getPackageManager()
@@ -1582,7 +1582,7 @@ class ApiHandler(
                 )
                 // Show permission dialog to guide the user
                 showInstallPermissionDialog()
-                return ApiResponse.Error("Install permission denied. Please enable 'Install unknown apps' for Mobilerun Portal in Settings.")
+                return ApiResponse.Error("Install permission denied. Please enable 'Install unknown apps' for Codi Helper in Settings.")
             }
 
             if (expectedSizeBytes > MAX_APK_BYTES) {
@@ -1936,7 +1936,7 @@ class ApiHandler(
             // Show permission dialog to guide the user
             showInstallPermissionDialog()
             return ApiResponse.Error(
-                "Install permission denied. Please enable 'Install unknown apps' for Mobilerun Portal in Settings.",
+                "Install permission denied. Please enable 'Install unknown apps' for Codi Helper in Settings.",
             )
         }
 
