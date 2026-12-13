@@ -27,10 +27,15 @@ class ConfigManagerTaskPromptTest {
     private lateinit var secretsStore: MutableMap<String, Any?>
     private lateinit var smsStore: MutableMap<String, Any?>
     private lateinit var audioStore: MutableMap<String, Any?>
+    private lateinit var cipher: FakeSecretCipher
+    private lateinit var defaultCipherFactory: () -> SecretCipher
 
     @Before
     fun setUp() {
         clearSingleton()
+        cipher = FakeSecretCipher()
+        defaultCipherFactory = ConfigManager.secretCipherFactory
+        ConfigManager.secretCipherFactory = { cipher }
         sharedStore = mutableMapOf()
         deviceStore = mutableMapOf()
         secretsStore = mutableMapOf()
@@ -42,6 +47,7 @@ class ConfigManagerTaskPromptTest {
     @After
     fun tearDown() {
         clearSingleton()
+        ConfigManager.secretCipherFactory = defaultCipherFactory
     }
 
     @Test
@@ -313,8 +319,8 @@ class ConfigManagerTaskPromptTest {
         assertEquals("legacy-reverse-token", configManager.reverseConnectionToken)
         assertEquals("legacy-service-key", configManager.reverseConnectionServiceKey)
         assertEquals("legacy-auth", secretsStore["auth_token"])
-        assertEquals("legacy-reverse-token", secretsStore["reverse_connection_token"])
-        assertEquals("legacy-service-key", secretsStore["reverse_connection_service_key"])
+        assertEncrypted("legacy-reverse-token", "reverse_connection_token")
+        assertEncrypted("legacy-service-key", "reverse_connection_service_key")
         assertFalse(sharedStore.containsKey("auth_token"))
         assertFalse(sharedStore.containsKey("reverse_connection_token"))
         assertFalse(sharedStore.containsKey("reverse_connection_service_key"))
@@ -341,7 +347,103 @@ class ConfigManagerTaskPromptTest {
         configManager.reverseConnectionToken = "  real-token  "
 
         assertEquals("real-token", configManager.reverseConnectionToken)
-        assertEquals("real-token", secretsStore["reverse_connection_token"])
+        assertEncrypted("real-token", "reverse_connection_token")
+    }
+
+    @Test
+    fun connectionKey_plaintextFromOldVersion_isEncryptedOnFirstReadAndStaysConnected() {
+        // given: 0.8.12 left the key in plaintext
+        secretsStore["reverse_connection_token"] = "codi-key"
+        secretsStore["reverse_connection_service_key"] = "service-key"
+
+        // when
+        val configManager = ConfigManager.getInstance(context)
+        val token = configManager.reverseConnectionToken
+        val serviceKey = configManager.reverseConnectionServiceKey
+
+        // then
+        assertEquals("codi-key", token)
+        assertEquals("service-key", serviceKey)
+        assertTrue(configManager.hasCloudCredentials)
+        assertEncrypted("codi-key", "reverse_connection_token")
+        assertEncrypted("service-key", "reverse_connection_service_key")
+
+        // and after a restart the encrypted value still reads back
+        clearSingleton()
+        assertEquals("codi-key", ConfigManager.getInstance(context).reverseConnectionToken)
+    }
+
+    @Test
+    fun connectionKey_writtenValue_isStoredEncrypted() {
+        // given
+        val configManager = ConfigManager.getInstance(context)
+
+        // when
+        configManager.reverseConnectionToken = "new-key"
+        configManager.reverseConnectionServiceKey = "new-service-key"
+
+        // then
+        assertEncrypted("new-key", "reverse_connection_token")
+        assertEncrypted("new-service-key", "reverse_connection_service_key")
+        clearSingleton()
+        val restored = ConfigManager.getInstance(context)
+        assertEquals("new-key", restored.reverseConnectionToken)
+        assertEquals("new-service-key", restored.reverseConnectionServiceKey)
+    }
+
+    @Test
+    fun connectionKey_undecryptable_readsAsNotConnectedWithoutCrash() {
+        // given: an encrypted key whose keystore key was lost (e.g. after restore)
+        ConfigManager.getInstance(context).reverseConnectionToken = "codi-key"
+        clearSingleton()
+        cipher.failDecrypt = true
+
+        // when
+        val configManager = ConfigManager.getInstance(context)
+        val token = configManager.reverseConnectionToken
+
+        // then
+        assertEquals("", token)
+        assertFalse(configManager.hasCloudCredentials)
+        assertFalse(secretsStore.containsKey("reverse_connection_token"))
+    }
+
+    @Test
+    fun connectionKey_keystoreDownOnWrite_keepsKeyUsable() {
+        // given
+        cipher.failEncrypt = true
+        val configManager = ConfigManager.getInstance(context)
+
+        // when
+        configManager.reverseConnectionToken = "codi-key"
+
+        // then
+        assertEquals("codi-key", configManager.reverseConnectionToken)
+        assertEquals("codi-key", secretsStore["reverse_connection_token"])
+    }
+
+    @Test
+    fun clearCloudCredentials_dropsCachedConnectionKey() {
+        // given
+        val configManager = ConfigManager.getInstance(context)
+        configManager.reverseConnectionToken = "codi-key"
+
+        // when
+        configManager.clearCloudCredentials()
+
+        // then
+        assertEquals("", configManager.reverseConnectionToken)
+        assertFalse(configManager.hasCloudCredentials)
+    }
+
+    private fun assertEncrypted(expectedPlain: String, key: String) {
+        val stored = secretsStore[key] as String
+        assertTrue("$key should be encrypted", stored.startsWith(SecretEnvelope.PREFIX))
+        assertFalse(stored.contains(expectedPlain))
+        assertEquals(
+            SecretReadResult.Decrypted(expectedPlain),
+            SecretCodec(cipher).read(key, stored),
+        )
     }
 
     @Test
