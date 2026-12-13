@@ -6,7 +6,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * 코디 도우미는 코디의 기능처럼 보여야 한다: 사용자가 보는 문구(res/values*/strings.xml)에
+ * 코디 도우미는 코디의 기능처럼 보여야 한다: 사용자가 보는 문구(res/values 폴더들의 strings.xml)에
  * 원본 앱의 회사·제품 이름이 없어야 한다. 원본 저작권 표시는 「오픈소스 라이선스」 화면 한 곳에만 둔다(AGPL-3.0).
  */
 class CodiBrandStringsTest {
