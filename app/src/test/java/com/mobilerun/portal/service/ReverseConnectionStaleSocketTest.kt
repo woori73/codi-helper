@@ -38,6 +38,8 @@ class ReverseConnectionStaleSocketTest {
         every { Log.d(any(), any()) } returns 0
         every { Log.i(any(), any()) } returns 0
         every { Log.w(any<String>(), any<String>()) } returns 0
+        // The floating Codi bubble cannot load on the JVM; dispatchAndRespond logs that and keeps going.
+        every { Log.w(any<String>(), any<String>(), any()) } returns 0
         every { Log.e(any(), any()) } returns 0
         every { Log.e(any(), any(), any()) } returns 0
         mockkStatic(SystemClock::class)
