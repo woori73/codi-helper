@@ -310,6 +310,35 @@ class ApiHandler(
 
     fun getVersion() = ApiResponse.Success(appVersionProvider())
 
+    /**
+     * 코디 도우미: 「화면 조작 권한」 state for the Codi server, answered even while the accessibility service is not
+     * running (headless). state = on | not_running (on in Settings but not bound) | off.
+     */
+    fun getCodiA11yStatus(): ApiResponse {
+        val bound = com.mobilerun.portal.service.MobilerunAccessibilityService.getInstance() != null
+        val setting = try {
+            android.provider.Settings.Secure.getString(
+                context.contentResolver,
+                android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+            )
+        } catch (e: Exception) {
+            null
+        }
+        val enabled = com.mobilerun.portal.codi.CodiA11yPolicy.enabledInSettings(
+            setting,
+            context.packageName,
+            com.mobilerun.portal.service.MobilerunAccessibilityService::class.java.name,
+        )
+        val state = com.mobilerun.portal.codi.CodiA11yState.of(bound, enabled)
+        return ApiResponse.RawObject(
+            JSONObject()
+                .put("state", state.wire)
+                .put("bound", bound)
+                .put("enabledInSettings", enabled)
+                .put("bubbleDisabled", kr.co.feel2real.codi.helper.CodiBubbleController.isDisabled(context)),
+        )
+    }
+
 
     fun getPackages(): ApiResponse {
         Log.d(TAG, "getPackages called")

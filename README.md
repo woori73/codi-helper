@@ -38,6 +38,20 @@
 - `token`: `f2rp_[A-Za-z0-9_-]{20,90}`
 - 결과: 사람이 「연결」을 누르고 저장되면 `RESULT_OK`, 그 밖에는 `RESULT_CANCELED`. 저장 시 「다시 시작 후 자동 연결」이 켜지고 연결을 시작합니다.
 
+### 화면 조작 권한(접근성)이 계속 켜져 있게 — 지켜야 할 것
+
+- **접근성 서비스 이름을 바꾸지 않는다**: `kr.co.feel2real.codi.helper/com.mobilerun.portal.service.MobilerunAccessibilityService`.
+  Android는 이 이름으로 「사용 중」을 기억하므로, 클래스 이름·`android:name`·앱 id를 바꾸면 업데이트한 모든 휴대폰에서 꺼진다.
+  같은 서명으로 덮어 설치(업데이트)해야 한다. 지우고 다시 설치하면 접근성은 꺼진 채로 돌아온다.
+- **떠 있는 코디는 접근성 서비스를 절대 넘어뜨리지 않는다**: 모든 동작을 감싸고, 오류가 나면 그 버전에서는 떠 있는 코디만 끈다
+  (`CodiBubbleController.disable`, 처리 못 한 오류는 `PortalApplication`의 `CodiCrashGuard`가 끄고 넘긴다). 조작은 그대로 된다.
+- **코디 서버가 상태를 묻는다**: `codi/a11y` (접근성 없이도 답함) →
+  `{"state":"on|not_running|off","bound":..,"enabledInSettings":..,"bubbleDisabled":..}`.
+  `not_running` = 설정에서는 켜져 있는데 시스템이 붙이지 않음(멈춤·절전) → 한 번 껐다 켜기. `off` = 꺼짐 → 「사용 중」으로 켜기.
+  코디 「내 폰 연결」 화면과 대화 카드가 이것을 보고 「화면 조작 권한 꺼짐 — [켜기]」를 보인다.
+- 삼성 「사용하지 않는 앱 절전/깊은 절전」에 들어가면 멈출 수 있다: 배터리 최적화 예외(0.8.8부터 한 번 요청)와
+  설정 → 배터리 → 백그라운드 사용 제한 → 「절전 예외 앱」에 코디 도우미를 넣도록 안내한다(공개 API로는 이 상태를 읽을 수 없다).
+
 ### 떠 있는 코디 켜기·끄기(코디 앱 → 도우미, ContentProvider `call` 계약)
 
 ```kotlin

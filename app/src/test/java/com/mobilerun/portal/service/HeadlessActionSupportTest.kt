@@ -13,6 +13,14 @@ import org.junit.Test
 
 class HeadlessActionSupportTest {
     @Test
+    fun allows_codi_a11y_status_without_accessibility() {
+        // given
+        val method = "codi/a11y"
+        // when / then
+        assertTrue(HeadlessActionSupport.isAllowed(method))
+    }
+
+    @Test
     fun allows_streaming_global_and_trigger_methods() {
         assertTrue(HeadlessActionSupport.isAllowed("stream/start"))
         assertTrue(HeadlessActionSupport.isAllowed("stream/stop"))

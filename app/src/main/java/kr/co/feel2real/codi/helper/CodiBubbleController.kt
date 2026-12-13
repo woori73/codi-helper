@@ -35,6 +35,7 @@ import com.mobilerun.portal.BuildConfig
 import com.mobilerun.portal.R
 import com.mobilerun.portal.codi.CodiBubbleReason
 import com.mobilerun.portal.codi.CodiBubbleState
+import com.mobilerun.portal.codi.CodiCrashGuard
 import org.json.JSONObject
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -50,12 +51,21 @@ import kotlin.math.abs
  * injected tap/swipe runs so it can never swallow a gesture the automation needs.
  *
  * Public methods are safe from any thread; all view and state work runs on the main thread.
+ *
+ * It must never take the accessibility service down (a crash there can leave the 「코디 도우미」 accessibility switch
+ * off, and then every phone action fails): every block is guarded, and on the first error the bubble switches itself
+ * off for this app version ([disable]) while phone control keeps working.
  */
 class CodiBubbleController(private val service: AccessibilityService) {
     private val main = Handler(Looper.getMainLooper())
-    private val windowManager = service.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+    private val windowManager by lazy { service.getSystemService(Context.WINDOW_SERVICE) as WindowManager }
     private val state = CodiBubbleState(BuildConfig.CODI_PACKAGE)
-    private val prefs = service.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val prefs by lazy { service.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
+
+    /** True after an error (or a crash in an earlier run of this version): the bubble stays off, nothing else changes. */
+    @Volatile
+    var disabled: Boolean = isDisabled(service)
+        private set
 
     private var root: LinearLayout? = null
     private var label: TextView? = null
@@ -65,11 +75,12 @@ class CodiBubbleController(private val service: AccessibilityService) {
     private var shownReason: CodiBubbleReason? = null
     private var captureHolds = 0
     private var passThroughUntil = 0L
-    private val refreshRunnable = Runnable { refresh() }
-    private val passThroughEnd = Runnable { endPassThrough() }
+    private val refreshRunnable = Runnable { guard { refresh() } }
+    private val passThroughEnd = Runnable { guard { endPassThrough() } }
 
     /** A command from the Codi server (worker thread). Gestures wait until touches pass through the bubble. */
     fun onRemoteCommand(method: String, params: JSONObject) {
+        if (disabled) return
         val passMs = CodiBubbleState.gesturePassThroughMs(method, params.optInt("duration", DEFAULT_SWIPE_MS))
         runOnMain(wait = passMs != null) {
             if (state.onRemoteCommand(method, now())) refresh()
@@ -78,6 +89,7 @@ class CodiBubbleController(private val service: AccessibilityService) {
     }
 
     fun show(reason: CodiBubbleReason) = runOnMain {
+        if (disabled) return@runOnMain
         // Seed the foreground app so a SHOW sent while Codi is still in front stays hidden until the person leaves.
         state.onForegroundApp(service.rootInActiveWindow?.packageName?.toString())
         state.show(reason, now())
@@ -91,12 +103,13 @@ class CodiBubbleController(private val service: AccessibilityService) {
 
     /** Confirmed foreground application from accessibility window events. */
     fun onForegroundApp(packageName: String?) = runOnMain {
+        if (disabled) return@runOnMain
         state.onForegroundApp(packageName)
         refresh()
     }
 
     /** Screenshots for the agent must not contain the bubble. Pair every call with [restoreAfterCapture]. */
-    fun hideForCapture() = runOnMain(wait = true) {
+    fun hideForCapture() = if (disabled) Unit else runOnMain(wait = true) {
         captureHolds++
         root?.visibility = View.INVISIBLE
     }
@@ -115,6 +128,10 @@ class CodiBubbleController(private val service: AccessibilityService) {
 
     private fun refresh() {
         main.removeCallbacks(refreshRunnable)
+        if (disabled) {
+            detach()
+            return
+        }
         val now = now()
         val reason = state.visibleReason(now)
         if (reason == null) detach() else attach(reason)
@@ -294,7 +311,14 @@ class CodiBubbleController(private val service: AccessibilityService) {
         private var downAt = 0L
         private var dragging = false
 
-        override fun onTouch(view: View, event: MotionEvent): Boolean {
+        override fun onTouch(view: View, event: MotionEvent): Boolean = try {
+            handle(view, event)
+        } catch (e: Throwable) {
+            disable(e)
+            false
+        }
+
+        private fun handle(view: View, event: MotionEvent): Boolean {
             val lp = params ?: return false
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -355,23 +379,50 @@ class CodiBubbleController(private val service: AccessibilityService) {
     }
 
     private fun runOnMain(wait: Boolean = false, block: () -> Unit) {
-        if (Looper.myLooper() == Looper.getMainLooper()) {
-            block()
-            return
-        }
-        if (!wait) {
-            main.post(block)
-            return
-        }
-        val done = CountDownLatch(1)
-        main.post {
-            try {
-                block()
-            } finally {
-                done.countDown()
+        val guarded = { guard(block) }
+        try {
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                guarded()
+                return
             }
+            if (!wait) {
+                main.post(guarded)
+                return
+            }
+            val done = CountDownLatch(1)
+            main.post {
+                try {
+                    guarded()
+                } finally {
+                    done.countDown()
+                }
+            }
+            done.await(MAIN_WAIT_MS, TimeUnit.MILLISECONDS)
+        } catch (e: Throwable) {
+            disable(e)
         }
-        done.await(MAIN_WAIT_MS, TimeUnit.MILLISECONDS)
+    }
+
+    /** Runs bubble work; any error switches the bubble off instead of crashing the accessibility service. */
+    private fun guard(block: () -> Unit) {
+        try {
+            block()
+        } catch (e: Throwable) {
+            disable(e)
+        }
+    }
+
+    private fun disable(error: Throwable) {
+        if (!disabled) Log.e(TAG, "Codi bubble switched off after an error; phone control keeps working", error)
+        disabled = true
+        try {
+            markDisabled(service)
+        } catch (_: Throwable) {
+        }
+        try {
+            if (Looper.myLooper() == Looper.getMainLooper()) detach() else main.post { runCatching { detach() } }
+        } catch (_: Throwable) {
+        }
     }
 
     private fun edgeMargin() = dp(4)
@@ -385,6 +436,25 @@ class CodiBubbleController(private val service: AccessibilityService) {
     companion object {
         private const val TAG = "CodiBubble"
         private const val PREFS = "codi_bubble"
+        private const val KEY_DISABLED_VERSION = "disabled_version"
+
+        /** Bubble switched off for this app version after an error (a newer version tries again). */
+        fun isDisabled(context: Context): Boolean = try {
+            CodiCrashGuard.bubbleDisabled(
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .getInt(KEY_DISABLED_VERSION, CodiCrashGuard.NONE),
+                BuildConfig.VERSION_CODE,
+            )
+        } catch (_: Throwable) {
+            false
+        }
+
+        /** Persisted synchronously: also called from the uncaught-exception handler just before the process dies. */
+        fun markDisabled(context: Context) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(KEY_DISABLED_VERSION, BuildConfig.VERSION_CODE)
+                .commit()
+        }
         private const val KEY_LEFT = "left"
         private const val KEY_Y = "y"
         private const val BUBBLE_DP = 64
