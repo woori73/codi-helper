@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">코디 도우미</string>
-    <string name="accessibility_service_description">Codi Helper reads the text and buttons on screen and taps or types for you only while doing a phone task you asked Codi to do. It never types into password or verification-code fields, and it presses final buttons such as pay, transfer, delete or send only after you approve in Codi. Screen content goes only to Codi (the F2R server) for that task and is not used for ads or sold. Stop it at any time with Disconnect in Codi settings or by uninstalling this app.</string>
+    <string name="accessibility_service_description">Codi Helper reads the text and buttons on screen and taps or types for you only while doing a phone task you asked Codi to do. It never types into password or verification-code fields. Questions to AI assistant chats you have allowed are sent right away; anything with student or parent information, messages to people, sign-in, pay, transfer and delete happen only after you approve in Codi. Screen content goes only to Codi (the F2R server) for that task and is not used for ads or sold. Stop it at any time with Disconnect in Codi settings or by uninstalling this app.</string>
     <string name="keyboard_name">Codi Helper Keyboard</string>
     <string name="keyboard_on">Codi Helper Keyboard</string>
 
@@ -676,7 +676,7 @@
     <string name="codi_bubble_task_description">Codi is working on your phone. Tap to go back to Codi.</string>
     <string name="codi_bubble_call_description">In a call with Codi. Tap to go back to Codi.</string>
     <string name="codi_bubble_call_label">On call</string>
-    <string name="codi_connect_message">Codi Helper reads and taps this phone\'s screen only when Codi gives it a task.\nPay, transfer, delete and send are pressed only after you approve in Codi.\n\nServer: %1$s</string>
+    <string name="codi_connect_message">Codi Helper reads and taps this phone\'s screen only when Codi gives it a task.\nQuestions to AI assistants you allowed are sent right away.\nStudent or parent info, messages to people, sign-in, pay, transfer and delete happen only after you approve in Codi.\n\nServer: %1$s</string>
     <string name="codi_connect_positive">Connect</string>
     <string name="codi_connect_failed">Could not save the connection. Please try again from Codi.</string>
     <string name="codi_reconnect_from_codi">Reconnect from Codi</string>
