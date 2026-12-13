@@ -13,6 +13,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import com.mobilerun.portal.R
 import com.mobilerun.portal.streaming.WebRtcManager
 
 class ScreenCaptureService : Service() {
@@ -260,7 +261,7 @@ class ScreenCaptureService : Service() {
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Screen Streaming Active")
-            .setContentText("Mobilerun Portal is sharing your screen")
+            .setContentText(getString(R.string.codi_screen_share_notification_text))
             .setSmallIcon(android.R.drawable.ic_menu_camera) // Use a better icon if available
             .addAction(
                 android.R.drawable.ic_menu_close_clear_cancel,

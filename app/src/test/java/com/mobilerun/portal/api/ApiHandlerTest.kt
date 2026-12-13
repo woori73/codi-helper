@@ -153,7 +153,7 @@ class ApiHandlerTest {
         every { MobilerunKeyboardIME.isAvailable() } returns false
 
         assertEquals(
-            ApiResponse.Error("Clipboard read requires Mobilerun Keyboard to be selected"),
+            ApiResponse.Error("Clipboard read requires Codi Helper Keyboard to be selected"),
             handler.getClipboard(),
         )
     }

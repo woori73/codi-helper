@@ -19,7 +19,6 @@ object TaskPromptNotificationManager {
     const val EXTRA_TASK_ID = "extra_task_id"
 
     private const val CHANNEL_ID = "task_prompt_channel"
-    private const val CHANNEL_NAME = "Portal Tasks"
     private const val NOTIFICATION_ID = 3101
     private const val TAG = "TaskPromptNotif"
 
@@ -109,7 +108,7 @@ object TaskPromptNotificationManager {
         taskId: String,
     ) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        createNotificationChannel(manager)
+        createNotificationChannel(context, manager)
 
         val signature = NotificationSignature(
             title = title,
@@ -152,10 +151,10 @@ object TaskPromptNotificationManager {
         }
     }
 
-    private fun createNotificationChannel(manager: NotificationManager) {
+    private fun createNotificationChannel(context: Context, manager: NotificationManager) {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            CHANNEL_NAME,
+            context.getString(R.string.codi_task_channel_name),
             NotificationManager.IMPORTANCE_LOW,
         )
         manager.createNotificationChannel(channel)

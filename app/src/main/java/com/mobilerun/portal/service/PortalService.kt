@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import com.mobilerun.portal.R
 import com.mobilerun.portal.api.ApiHandler
 import com.mobilerun.portal.config.ConfigManager
 import com.mobilerun.portal.core.StateRepository
@@ -70,8 +71,8 @@ class PortalService : Service(), ConfigManager.ConfigChangeListener {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         createNotificationChannel()
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Portal Active")
-            .setContentText("No-a11y mode")
+            .setContentTitle(getString(R.string.codi_service_notification_title))
+            .setContentText(getString(R.string.codi_service_notification_text))
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
@@ -183,7 +184,7 @@ class PortalService : Service(), ConfigManager.ConfigChangeListener {
     private fun createNotificationChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Portal Service",
+            getString(R.string.codi_service_channel_name),
             NotificationManager.IMPORTANCE_LOW,
         )
         getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)

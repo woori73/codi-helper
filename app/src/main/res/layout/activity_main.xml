@@ -447,13 +447,20 @@
                             android:layout_weight="1"
                             android:text="@string/accessibility_service"
                             android:textColor="@color/text_white"
-                            android:textSize="14sp" />
+                            android:textSize="14sp"
+                            android:breakStrategy="simple"
+                            android:hyphenationFrequency="none" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/fetch_button"
                             style="@style/Widget.MaterialComponents.Button.TextButton"
                             android:layout_width="wrap_content"
                             android:layout_height="36dp"
+                            android:layout_marginStart="8dp"
+                            android:maxWidth="140dp"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:paddingHorizontal="8dp"
                             android:text="@string/test_fetching"
                             android:textColor="@color/status_success"
                             android:textSize="12sp"

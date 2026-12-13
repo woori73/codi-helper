@@ -400,7 +400,7 @@ object UpdateChecker {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val resolver = context.contentResolver
                 val values = ContentValues().apply {
-                    put(MediaStore.MediaColumns.DISPLAY_NAME, "MobilerunPortal-update.apk")
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, "CodiHelper-update.apk")
                     put(MediaStore.MediaColumns.MIME_TYPE, "application/vnd.android.package-archive")
                     put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
                     put(MediaStore.MediaColumns.IS_PENDING, 1)
@@ -425,7 +425,7 @@ object UpdateChecker {
                 val downloadsDir =
                     Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
                 downloadsDir.mkdirs()
-                val output = File(downloadsDir, "MobilerunPortal-update.apk")
+                val output = File(downloadsDir, "CodiHelper-update.apk")
                 cacheFile.copyTo(output, overwrite = true)
                 Uri.fromFile(output)
             }
