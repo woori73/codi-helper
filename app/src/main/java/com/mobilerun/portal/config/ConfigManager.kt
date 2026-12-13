@@ -123,6 +123,9 @@ class ConfigManager private constructor(private val context: Context) {
         @Volatile
         private var INSTANCE: ConfigManager? = null
 
+        /** Swapped in JVM tests; production uses a non-exportable AndroidKeyStore key. */
+        internal var secretCipherFactory: () -> SecretCipher = { AndroidKeyStoreSecretCipher() }
+
         fun getInstance(context: Context): ConfigManager {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: ConfigManager(context.applicationContext).also { INSTANCE = it }
@@ -140,6 +143,12 @@ class ConfigManager private constructor(private val context: Context) {
 
     private val secretsPrefs: SharedPreferences =
         context.getSharedPreferences(SECRET_PREFS_NAME, Context.MODE_PRIVATE)
+
+    // Connection keys are stored encrypted in secretsPrefs; decrypted values live only in memory.
+    // The cache maps key -> (stored text, plain value), so any change to the stored text is re-read.
+    private val secretCodec: SecretCodec by lazy { SecretCodec(secretCipherFactory()) }
+    private val secretLock = Any()
+    private val secretCache = HashMap<String, Pair<String, String>>()
 
     // Excluded from backup and device transfer, so a restore never re-enables the SMS gateway.
     private val smsPrefs: SharedPreferences =
@@ -301,18 +310,13 @@ class ConfigManager private constructor(private val context: Context) {
     // Reverse Connection Token (Optional, for authenticating with Host/Cloud)
     var reverseConnectionToken: String
         get() = CloudTokenNormalizer.normalize(
-            secretsPrefs.getString(KEY_REVERSE_CONNECTION_TOKEN, ""),
+            readSecret(KEY_REVERSE_CONNECTION_TOKEN),
         ) ?: ""
         set(value) {
             val normalizedValue = CloudTokenNormalizer.normalize(value).orEmpty()
             val changed = normalizedValue != reverseConnectionToken
             val droppedSession = reverseConnectionToken.takeIf { changed && cloudSessionActive }
-            secretsPrefs.edit {
-                putString(
-                    KEY_REVERSE_CONNECTION_TOKEN,
-                    normalizedValue,
-                )
-            }
+            writeSecret(KEY_REVERSE_CONNECTION_TOKEN, normalizedValue)
             if (changed) {
                 reverseJoinBlockedByHttp402 = false
                 secretsPrefs.edit {
@@ -361,10 +365,10 @@ class ConfigManager private constructor(private val context: Context) {
 
     // Reverse Connection Service Key (Header: X-Remote-Device-Key)
     var reverseConnectionServiceKey: String
-        get() = secretsPrefs.getString(KEY_REVERSE_CONNECTION_SERVICE_KEY, "") ?: ""
+        get() = readSecret(KEY_REVERSE_CONNECTION_SERVICE_KEY)
         set(value) {
             val changed = value != reverseConnectionServiceKey
-            secretsPrefs.edit { putString(KEY_REVERSE_CONNECTION_SERVICE_KEY, value) }
+            writeSecret(KEY_REVERSE_CONNECTION_SERVICE_KEY, value)
             if (changed) {
                 reverseJoinBlockedByHttp402 = false
             }
@@ -740,6 +744,46 @@ class ConfigManager private constructor(private val context: Context) {
         migrateSecretKey(KEY_AUTH_TOKEN)
         migrateSecretKey(KEY_REVERSE_CONNECTION_TOKEN)
         migrateSecretKey(KEY_REVERSE_CONNECTION_SERVICE_KEY)
+    }
+
+    /**
+     * Reads an encrypted connection key. A plaintext value from an older version is encrypted
+     * and rewritten on first read. A value that can no longer be decrypted (for example the
+     * keystore key is gone) is dropped and read as "", so the helper shows not-connected and
+     * Codi hands the key over again.
+     */
+    private fun readSecret(key: String): String = synchronized(secretLock) {
+        val stored = secretsPrefs.getString(key, null)
+        if (stored.isNullOrEmpty()) return ""
+        secretCache[key]?.let { (cachedStored, plain) -> if (cachedStored == stored) return plain }
+        when (val result = secretCodec.read(key, stored)) {
+            SecretReadResult.Absent -> ""
+            is SecretReadResult.Decrypted -> {
+                secretCache[key] = stored to result.value
+                result.value
+            }
+            is SecretReadResult.Migrated -> {
+                secretsPrefs.edit(commit = true) { putString(key, result.envelope) }
+                secretCache[key] = result.envelope to result.value
+                result.value
+            }
+            // Keystore unavailable right now: keep working; the next process start retries.
+            is SecretReadResult.PlaintextKept -> {
+                secretCache[key] = stored to result.value
+                result.value
+            }
+            SecretReadResult.Unreadable -> {
+                secretsPrefs.edit(commit = true) { remove(key) }
+                ""
+            }
+        }
+    }
+
+    private fun writeSecret(key: String, value: String) = synchronized(secretLock) {
+        // If the keystore fails, keep the previous (plaintext) behavior rather than lose the key.
+        val stored = if (value.isEmpty()) "" else secretCodec.seal(key, value) ?: value
+        secretsPrefs.edit { putString(key, stored) }
+        secretCache[key] = stored to value
     }
 
     private fun migrateSecretKey(key: String) {
