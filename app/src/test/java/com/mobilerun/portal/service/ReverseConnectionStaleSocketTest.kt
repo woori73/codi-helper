@@ -46,6 +46,8 @@ class ReverseConnectionStaleSocketTest {
         mockkObject(MobilerunAccessibilityService.Companion)
         every { MobilerunAccessibilityService.getInstance() } returns accessibility
         every { accessibility.getActionDispatcher() } returns dispatcher
+        // No floating Codi bubble in JVM tests (dispatchAndRespond reads it before every command).
+        every { accessibility.codiBubble } returns null
         every { client.isOpen } returns true
         every { client.send(any<String>()) } answers { frames.add(firstArg()); Unit }
         service = spyk(mockk<ReverseConnectionService>(), recordPrivateCalls = true)
