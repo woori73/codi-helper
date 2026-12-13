@@ -423,7 +423,7 @@ class ConfigManagerTaskPromptTest {
     }
 
     @Test
-    fun clearCloudCredentials_dropsCachedConnectionKey() {
+    fun clearCloudCredentials_dropsConnectionKey() {
         // given
         val configManager = ConfigManager.getInstance(context)
         configManager.reverseConnectionToken = "codi-key"

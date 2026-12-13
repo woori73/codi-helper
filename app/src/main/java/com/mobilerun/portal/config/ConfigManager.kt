@@ -145,9 +145,10 @@ class ConfigManager private constructor(private val context: Context) {
         context.getSharedPreferences(SECRET_PREFS_NAME, Context.MODE_PRIVATE)
 
     // Connection keys are stored encrypted in secretsPrefs; decrypted values live only in memory.
+    // The cache maps key -> (stored text, plain value), so any change to the stored text is re-read.
     private val secretCodec: SecretCodec by lazy { SecretCodec(secretCipherFactory()) }
     private val secretLock = Any()
-    private val secretCache = HashMap<String, String>()
+    private val secretCache = HashMap<String, Pair<String, String>>()
 
     // Excluded from backup and device transfer, so a restore never re-enables the SMS gateway.
     private val smsPrefs: SharedPreferences =
@@ -752,33 +753,38 @@ class ConfigManager private constructor(private val context: Context) {
      * Codi hands the key over again.
      */
     private fun readSecret(key: String): String = synchronized(secretLock) {
-        secretCache[key]?.let { return it }
-        val value = when (val result = secretCodec.read(key, secretsPrefs.getString(key, null))) {
+        val stored = secretsPrefs.getString(key, null)
+        if (stored.isNullOrEmpty()) return ""
+        secretCache[key]?.let { (cachedStored, plain) -> if (cachedStored == stored) return plain }
+        when (val result = secretCodec.read(key, stored)) {
             SecretReadResult.Absent -> ""
-            is SecretReadResult.Decrypted -> result.value
+            is SecretReadResult.Decrypted -> {
+                secretCache[key] = stored to result.value
+                result.value
+            }
             is SecretReadResult.Migrated -> {
                 secretsPrefs.edit(commit = true) { putString(key, result.envelope) }
+                secretCache[key] = result.envelope to result.value
                 result.value
             }
             // Keystore unavailable right now: keep working; the next process start retries.
-            is SecretReadResult.PlaintextKept -> result.value
+            is SecretReadResult.PlaintextKept -> {
+                secretCache[key] = stored to result.value
+                result.value
+            }
             SecretReadResult.Unreadable -> {
                 secretsPrefs.edit(commit = true) { remove(key) }
                 ""
             }
         }
-        secretCache[key] = value
-        value
     }
 
     private fun writeSecret(key: String, value: String) = synchronized(secretLock) {
         // If the keystore fails, keep the previous (plaintext) behavior rather than lose the key.
         val stored = if (value.isEmpty()) "" else secretCodec.seal(key, value) ?: value
         secretsPrefs.edit { putString(key, stored) }
-        secretCache[key] = value
+        secretCache[key] = stored to value
     }
-
-    private fun clearSecretCache() = synchronized(secretLock) { secretCache.clear() }
 
     private fun migrateSecretKey(key: String) {
         if (secretsPrefs.contains(key)) {
@@ -1165,7 +1171,6 @@ class ConfigManager private constructor(private val context: Context) {
             remove(KEY_REVERSE_CONNECTION_CREDENTIAL_TYPE)
             remove(KEY_CLOUD_SESSION_CHECKED_AT_MS)
         }
-        clearSecretCache()
         sharedPrefs.edit(commit = true) {
             remove(KEY_DEVICE_ID)
             remove(KEY_REVERSE_CONNECTION_TOKEN)
@@ -1176,7 +1181,6 @@ class ConfigManager private constructor(private val context: Context) {
 
     fun clearAllCredentials() {
         secretsPrefs.edit(commit = true) { clear() }
-        clearSecretCache()
         devicePrefs.edit(commit = true) { clear() }
     }
 
