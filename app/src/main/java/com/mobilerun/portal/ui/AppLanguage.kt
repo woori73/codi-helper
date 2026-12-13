@@ -28,7 +28,13 @@ object AppLanguage {
     const val DEFAULT_TAG = "ko"
 
     private const val PREFS = "codi_language"
-    private const val KOREAN_SET = "korean_default_v1"
+
+    /**
+     * v1 ran in Application.onCreate through AppCompatDelegate. On Android 13+ AppCompat only reaches the
+     * LocaleManager through a live activity, so at that point it read "nothing saved", changed nothing and still
+     * marked the switch as done — phones that had English saved kept the English main screen. v2 runs once more.
+     */
+    private const val KOREAN_SET = "korean_default_v2"
 
     /**
      * Older builds saved English as the app language, so Codi's connect dialog showed English even on Korean phones.
@@ -40,9 +46,27 @@ object AppLanguage {
     /** Called from the Application so every screen (also the connect dialog opened by Codi) starts in Korean. */
     fun applyKoreanOnce(context: android.content.Context) {
         val prefs = context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
-        val saved = AppCompatDelegate.getApplicationLocales()[0]?.language
-        if (shouldSwitchToKorean(prefs.getBoolean(KOREAN_SET, false), saved)) set(DEFAULT_TAG)
+        if (shouldSwitchToKorean(prefs.getBoolean(KOREAN_SET, false), savedTag(context))) {
+            setFromApplication(context, DEFAULT_TAG)
+        }
         prefs.edit().putBoolean(KOREAN_SET, true).apply()
+    }
+
+    /** Saved per-app language. Android 13+: ask the system directly (works before any activity exists). */
+    private fun savedTag(context: android.content.Context): String? =
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            context.getSystemService(android.app.LocaleManager::class.java)?.applicationLocales?.get(0)?.language
+        } else {
+            AppCompatDelegate.getApplicationLocales()[0]?.language
+        }
+
+    private fun setFromApplication(context: android.content.Context, tag: String) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            context.getSystemService(android.app.LocaleManager::class.java)
+                ?.setApplicationLocales(android.os.LocaleList.forLanguageTags(tag))
+        } else {
+            set(tag)
+        }
     }
 
     /** Call after super.onCreate so the saved choice is loaded on API < 33. */

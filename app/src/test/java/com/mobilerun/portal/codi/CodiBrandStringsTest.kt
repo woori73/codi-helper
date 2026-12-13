@@ -1,5 +1,6 @@
 package com.mobilerun.portal.codi
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -39,6 +40,54 @@ class CodiBrandStringsTest {
         }
         // then
         assertTrue("Upstream brand in user-facing strings:\n" + offenders.joinToString("\n"), offenders.isEmpty())
+    }
+
+    /** Strings the screens use: @string refs in layouts/xml and R.string refs in the main screen code. */
+    private fun usedKeys(): Set<String> {
+        val res = resDir()
+        val xmlRefs = listOf("layout", "xml")
+            .flatMap { File(res, it).listFiles().orEmpty().toList() }
+            .flatMap { Regex("""@string/(\w+)""").findAll(it.readText()).map { m -> m.groupValues[1] }.toList() }
+        val mainActivity = File(res.parentFile, "java/com/mobilerun/portal/ui/MainActivity.kt")
+        val codeRefs = Regex("""R\.string\.(\w+)""").findAll(mainActivity.readText()).map { it.groupValues[1] }.toList()
+        return (xmlRefs + codeRefs).toSet()
+    }
+
+    /** Technical values that stay the same in Korean (paths, HTTP methods, commands). */
+    private fun isTechnical(value: String): Boolean =
+        value.startsWith("/") || !Regex("[A-Za-z]{3,}").containsMatchIn(value) ||
+            value in setOf("GET", "POST", "WebSocket URL") || value.startsWith("adb ")
+
+    @Test
+    fun screenStrings_allHaveKoreanTranslation() {
+        // given
+        val english = entries(File(resDir(), "values/strings.xml"))
+        val korean = entries(File(resDir(), "values-ko/strings.xml"))
+        val used = usedKeys().filter { it in english }
+        assertTrue("no screen strings found", used.size > 100)
+        // when
+        val missing = used.filter { it !in korean }
+        val untranslated = used.filter { it in korean && korean[it] == english[it] && !isTechnical(english.getValue(it)) }
+        // then
+        assertTrue("values-ko missing: $missing", missing.isEmpty())
+        assertTrue("values-ko still English: $untranslated", untranslated.isEmpty())
+    }
+
+    @Test
+    fun mainScreenWords_areShortKorean() {
+        // given: words the owner saw in English on a Korean phone (2026-12-13)
+        val korean = entries(File(resDir(), "values-ko/strings.xml"))
+        // when / then
+        assertEquals("화면 조작 권한", korean["accessibility_service"])
+        assertEquals("화면 읽기 시험", korean["test_fetching"])
+        assertEquals("조작", korean["controls_header"])
+        assertEquals("화면 번호 표시", korean["overlay_label"])
+        assertEquals("위치 보정", korean["overlay_offset_label"])
+        assertEquals("코디와 연결됨", korean["main_connected_to_cloud"])
+        assertEquals("연결 끊기", korean["main_disconnect"])
+        assertEquals("로그아웃", korean["sign_out"])
+        assertEquals("선택", korean["select_keyboard"])
+        assertEquals("초기화", korean["reset_button"])
     }
 
     @Test
