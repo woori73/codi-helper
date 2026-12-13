@@ -234,6 +234,10 @@ class ActionDispatcher(
                 apiHandler.getVersion()
             }
 
+            com.mobilerun.portal.codi.CodiA11yPolicy.STATUS_METHOD -> {
+                apiHandler.getCodiA11yStatus()
+            }
+
             "time" -> {
                 apiHandler.getTime()
             }

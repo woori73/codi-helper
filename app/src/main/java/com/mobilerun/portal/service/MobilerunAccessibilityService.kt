@@ -212,8 +212,11 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
     }
 
     private lateinit var overlayManager: OverlayManager
-    /** 코디 도우미: floating Codi character shown while Codi controls the phone or is in a call. */
-    lateinit var codiBubble: kr.co.feel2real.codi.helper.CodiBubbleController
+    /**
+     * 코디 도우미: floating Codi character shown while Codi controls the phone or is in a call.
+     * Null when it could not be created; the bubble is optional and must never take this service down.
+     */
+    var codiBubble: kr.co.feel2real.codi.helper.CodiBubbleController? = null
         private set
     private val screenBounds = Rect()
     private lateinit var configManager: ConfigManager
@@ -249,7 +252,12 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
     override fun onCreate() {
         super.onCreate()
         overlayManager = OverlayManager(this)
-        codiBubble = kr.co.feel2real.codi.helper.CodiBubbleController(this)
+        codiBubble = try {
+            kr.co.feel2real.codi.helper.CodiBubbleController(this)
+        } catch (e: Throwable) {
+            Log.e(TAG, "Codi bubble unavailable; phone control keeps working", e)
+            null
+        }
         refreshScreenBounds()
 
         // Initialize ConfigManager
@@ -342,7 +350,7 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
 
         val foregroundApplication = ForegroundApplicationWindowResolver.resolve(event) { windows }
         foregroundApplicationTransitionTracker.advance(foregroundApplication?.packageName)
-        foregroundApplication?.let { codiBubble.onForegroundApp(it.packageName) }
+        foregroundApplication?.let { app -> bubbleSafely { it.onForegroundApp(app.packageName) } }
 
         // Capture activity name from TYPE_WINDOW_STATE_CHANGED events
         // These events typically indicate navigation to a new activity/screen
@@ -1470,8 +1478,8 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
     fun takeScreenshotBase64(hideOverlay: Boolean = true): CompletableFuture<String> {
         val future = CompletableFuture<String>()
         // 코디 도우미: the agent's screenshot never shows the floating Codi bubble.
-        codiBubble.hideForCapture()
-        future.whenComplete { _, _ -> codiBubble.restoreAfterCapture() }
+        bubbleSafely { it.hideForCapture() }
+        future.whenComplete { _, _ -> bubbleSafely { it.restoreAfterCapture() } }
 
         // Temporarily hide overlay if requested
         val wasOverlayDrawingEnabled = if (hideOverlay) {
@@ -1600,7 +1608,7 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
         // connection is gone, and release the read-gate thread. (Do NOT do this
         // in onInterrupt — interrupt is not an unbind.)
         Log.d(TAG, "Accessibility service unbound")
-        codiBubble.destroy()
+        bubbleSafely { it.destroy() }
         if (instance === this) {
             instance = null
             connectedState.value = false
@@ -1616,7 +1624,7 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
         stopSocketServer()
         stopWebSocketServer()
         hideLocalWebSocketConnectionNotification()
-        codiBubble.destroy()
+        bubbleSafely { it.destroy() }
 
         clearVisibleElementSnapshot()
         configManager.removeListener(this)
@@ -1626,6 +1634,16 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
             connectedState.value = false
         }
         Log.d(TAG, "Accessibility service destroyed")
+    }
+
+    /** 코디 도우미: bubble calls never throw into the accessibility service. */
+    private inline fun bubbleSafely(block: (kr.co.feel2real.codi.helper.CodiBubbleController) -> Unit) {
+        val bubble = codiBubble ?: return
+        try {
+            block(bubble)
+        } catch (e: Throwable) {
+            Log.w(TAG, "Codi bubble call failed", e)
+        }
     }
 
     private fun addElementAndChildrenToOverlay(element: ElementNode, depth: Int) {

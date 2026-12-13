@@ -23,6 +23,7 @@ class PortalApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        installBubbleCrashGuard()
         com.mobilerun.portal.ui.AppLanguage.applyKoreanOnce(this)
         val configManager = ConfigManager.getInstance(this)
         configManager.onCloudSessionDropped = { token -> DeviceCodeAuthClient().signOut(token) }
@@ -60,6 +61,23 @@ class PortalApplication : Application() {
                 override fun onActivityDestroyed(activity: Activity) = Unit
             },
         )
+    }
+
+    /**
+     * 코디 도우미: if bubble code ever throws uncaught (it guards itself, so this is the last line), switch the bubble off
+     * for this version before the process dies, so the accessibility service does not crash again on the next start.
+     */
+    private fun installBubbleCrashGuard() {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            try {
+                if (com.mobilerun.portal.codi.CodiCrashGuard.fromBubble(error)) {
+                    kr.co.feel2real.codi.helper.CodiBubbleController.markDisabled(this)
+                }
+            } catch (_: Throwable) {
+            }
+            previous?.uncaughtException(thread, error)
+        }
     }
 
     private fun onAppForegrounded() {

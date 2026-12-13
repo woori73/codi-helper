@@ -1060,7 +1060,7 @@ class ReverseConnectionService : Service() {
             // 코디 도우미: commands from the Codi server show the floating Codi bubble (and let gestures pass it).
             try {
                 MobilerunAccessibilityService.getInstance()?.codiBubble?.onRemoteCommand(normalizedMethod, params)
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 Log.w(TAG, "Codi bubble update failed", e)
             }
             val result = dispatcher.dispatch(

@@ -3,6 +3,7 @@ package com.mobilerun.portal.service
 object HeadlessActionSupport {
     fun isAllowed(normalizedMethod: String): Boolean {
         return normalizedMethod == "version" ||
+            normalizedMethod == com.mobilerun.portal.codi.CodiA11yPolicy.STATUS_METHOD ||
             normalizedMethod == "timezone/get" ||
             normalizedMethod == "location/get" ||
             normalizedMethod == "stream/start" ||
